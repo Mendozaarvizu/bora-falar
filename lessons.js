@@ -137,7 +137,7 @@
         h("span", { style: "font-size:2.6rem;line-height:1" }, l.e),
         h("div", { style: "flex:1" }, h("div", { class: "label" }, `${unitLabel(u)} · ${u.t}`), h("h2", {}, l.t)),
         h("button", { class: "icon-btn", "aria-label": "Fechar", html: ICON.close, onclick: () => close() })),
-      st.done ? h("p", { class: "muted" }, `${"★".repeat(st.stars)}${"☆".repeat(3 - st.stars)} · feita ${st.done}× · praticar de novo vale XP.`) : h("p", { class: "muted" }, "Explicação, 8 palavras novas e cerca de 17 exercícios: primeiro de escolher, depois de escrever."),
+      st.done ? h("p", { class: "muted" }, `${"★".repeat(st.stars)}${"☆".repeat(3 - st.stars)} · feita ${st.done}× · praticar de novo vale XP.`) : h("p", { class: "muted" }, "Explicação, 8 palavras novas e cerca de 20 exercícios: primeiro de escolher, depois de escrever, com algumas palavras de lições anteriores."),
       h("div", { class: "words" }, l.v.map((v) => h("span", { class: "wchip" }, h("span", {}, v[1]), v[0]))),
       h("button", { class: "btn block", onclick: () => { close(); PT.startLesson(l.id); } }, st.done ? "Praticar de novo" : "Começar"),
       st.done ? h("button", { class: "btn ghost block", onclick: () => { close(); PT.startLesson(l.id, { explain: true }); } }, "📖 Rever a explicação") : null
@@ -204,6 +204,26 @@
     return { pre: x.slice(0, i), word: x.slice(i, i + v.w.length), post: x.slice(i + v.w.length) };
   }
 
+  // "Monte a frase": as peças vão em minúscula quando a maiúscula só existia por começar a frase,
+  // para a primeira palavra não se entregar. Nomes próprios (Ana, Brasil, Rio) continuam com maiúscula:
+  // são as palavras que aparecem com maiúscula no meio de alguma frase das lições.
+  let PROPER = null;
+  const startsSentence = (a, i) => i === 0 || /[.!?…]["”)]?$/.test(a[i - 1]);
+  const bare = (w) => w.replace(/[.,!?;:]/g, "");
+  function properNouns() {
+    if (PROPER) return PROPER;
+    PROPER = new Set();
+    for (const l of PT.allLessons()) for (const t of [...l.s.map((x) => x[0]), ...l.v.map((v) => v[3])]) {
+      const a = t.split(/\s+/).filter(Boolean);
+      a.forEach((w, i) => { const c = bare(w); if (!startsSentence(a, i) && /^\p{Lu}/u.test(c)) PROPER.add(c); });
+    }
+    return PROPER;
+  }
+  function tilesOf(sentence) {
+    const a = sentence.split(/\s+/).filter(Boolean);
+    return a.map((w, i) => { const c = bare(w); return c && startsSentence(a, i) && !properNouns().has(c) ? c.charAt(0).toLowerCase() + c.slice(1) : c; }).filter(Boolean);
+  }
+
   const RENDER = {
     "pick-word"(it, api) {
       const opts = shuffle([it.v, ...others(it.V, it.v)]);
@@ -251,8 +271,8 @@
     },
     order(it, api) {
       const s = it.s;
-      const words = s.s.replace(/[.,!?;:]/g, "").split(/\s+/).filter(Boolean);
-      const extra = shuffle(it.L.s.flatMap((x) => x[0].replace(/[.,!?;:]/g, "").split(/\s+/)).filter((w) => !words.some((x) => norm(x) === norm(w)))).slice(0, 2);
+      const words = tilesOf(s.s);
+      const extra = shuffle(it.L.s.flatMap((x) => tilesOf(x[0])).filter((w) => !words.some((x) => norm(x) === norm(w)))).slice(0, 2);
       const pool = shuffle([...words, ...extra]).map((w, i) => ({ w, i }));
       const answer = [];
       const line = h("div", { class: "answer-line", "aria-label": "Sua frase" });
@@ -350,6 +370,16 @@
     const inCtx = typable.filter(findWord).slice(0, practice ? 2 : 1);
     inCtx.forEach((v) => rest.push({ type: "type-fill", v, f: findWord(v) }));
     typable.filter((v) => !inCtx.includes(v)).slice(0, practice ? 4 : 2).forEach((v) => rest.push({ type: "type-word", v }));
+    // Revisão: três palavras de lições que você já fez voltam no meio desta, de preferência as mais fracas nos cartões.
+    const old = PT.allLessons().filter((l) => l.id !== L.id && (PT.S.lessons[l.id] || {}).done)
+      .flatMap((l) => l.v.map((v) => ({ w: v[0], Lr: l })))
+      .filter((o) => !PT.isAbbrev(o.w) && !V.some((v) => v.w === o.w));
+    const weakest = shuffle(old).sort((a, b) => PT.srs.strength(`${a.Lr.id}:${a.w}`) - PT.srs.strength(`${b.Lr.id}:${b.w}`)).slice(0, 12);
+    shuffle(weakest).slice(0, 3).forEach((o, i) => {
+      const Vr = o.Lr.v.map(([w, e, d, x, pt]) => ({ w, e, d, x, pt })), v = Vr.find((x) => x.w === o.w);
+      const type = ["pick-def", v.w.length <= 24 ? "type-word" : "pick-word", audio ? "listen" : "pick-word"][i];
+      rest.push({ type, v, V: Vr, review: true, Lr: o.Lr });
+    });
     if (new Set(V.map((v) => v.e)).size === V.length) rest.push({ type: "match", items: shuffle(V).slice(0, 4) });
     shuffle(L.s).forEach((x, i) => rest.push({ type: i % 2 ? "order" : "fill", s: { s: x[0], blank: x[1], dis: x[2], ctx: x[3] }, L }));
     if (audio) {
@@ -528,7 +558,7 @@
       const foot = h("div", { class: "feedback" }, checkBtn);
       const api = { setReady(v) { ready = v; checkBtn.disabled = !v; }, autoDone(ok) { if (!checked) result({ ok }); } };
       const ex = RENDER[it.type](it, api);
-      PT.put(body, ex.el, foot);
+      PT.put(body, it.review ? h("div", { class: "review-tag" }, `🔁 Revisão · da lição “${it.Lr.t}”`) : null, ex.el, foot);
       if (it.type === "match") checkBtn.hidden = true;
       const doCheck = () => { if (ready && !checked) result(ex.check()); };
       checkBtn.onclick = doCheck;
@@ -550,7 +580,7 @@
           if (st.combo === 10) PT.award("combo10");
         } else {
           st.combo = 0; st.errors++;
-          if (!it.retry) { st.queue.push({ ...it, retry: true }); noteMistake(it, L); }
+          if (!it.retry) { st.queue.push({ ...it, retry: true }); noteMistake(it, it.Lr || L); }
         }
         combo.textContent = st.combo >= 3 ? `🔥 ${st.combo}` : "";
         const cont = h("button", { class: "btn block " + (r.ok ? "good" : "bad"), onclick: nextItem }, "Continuar");

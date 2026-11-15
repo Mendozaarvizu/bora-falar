@@ -433,6 +433,12 @@ details[open] > summary .chev { transform: rotate(90deg); }
 .nasal-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr)); gap: 10px; }
 .opt.ipa { font-family: var(--ipa); font-size: 1.2rem; }
 
+/* ---------- escrever: letras com acento e dica ---------- */
+.acc-row { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; }
+.acc { min-width: 36px; height: 36px; padding: 0 6px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); font-weight: 700; font-size: 1.05rem; box-shadow: 0 2px 0 var(--line); }
+.acc:active { transform: translateY(2px); box-shadow: none; }
+.type-hint { align-self: center; font-family: var(--ipa); font-size: 1.25rem; font-weight: 700; letter-spacing: .12em; color: var(--ink-2); white-space: pre-wrap; text-align: center; }
+
 /* ---------- gramática ---------- */
 .gcard { width: 100%; text-align: left; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; display: flex; align-items: center; gap: 12px; transition: transform .12s ease, border-color .12s ease; }
 .gcard:hover { transform: translateY(-1px); border-color: var(--ink-3); }

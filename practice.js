@@ -300,7 +300,7 @@
         setTimeout(() => input.focus({ preventScroll: true }), 250);
         body.append(h("div", { class: "prompt" }, "Ouça e escreva"),
           h("div", { class: "row", style: "justify-content:center;gap:16px" }, PT.speakBtn(text, { lg: true }), PT.speakBtn(text, { slow: true })),
-          input, foot);
+          input, PT.accentRow(input), foot);
       }
     });
   };

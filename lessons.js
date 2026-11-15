@@ -128,7 +128,7 @@
         h("span", { style: "font-size:2.6rem;line-height:1" }, l.e),
         h("div", { style: "flex:1" }, h("div", { class: "label" }, `${unitLabel(u)} · ${u.t}`), h("h2", {}, l.t)),
         h("button", { class: "icon-btn", "aria-label": "Fechar", html: ICON.close, onclick: () => close() })),
-      st.done ? h("p", { class: "muted" }, `${"★".repeat(st.stars)}${"☆".repeat(3 - st.stars)} · feita ${st.done}× · praticar de novo vale XP.`) : h("p", { class: "muted" }, "Explicação, 8 palavras novas e cerca de 14 exercícios."),
+      st.done ? h("p", { class: "muted" }, `${"★".repeat(st.stars)}${"☆".repeat(3 - st.stars)} · feita ${st.done}× · praticar de novo vale XP.`) : h("p", { class: "muted" }, "Explicação, 8 palavras novas e cerca de 17 exercícios: primeiro de escolher, depois de escrever."),
       h("div", { class: "words" }, l.v.map((v) => h("span", { class: "wchip" }, h("span", {}, v[1]), v[0]))),
       h("button", { class: "btn block", onclick: () => { close(); PT.startLesson(l.id); } }, st.done ? "Praticar de novo" : "Começar"),
       st.done ? h("button", { class: "btn ghost block", onclick: () => { close(); PT.startLesson(l.id, { explain: true }); } }, "📖 Rever a explicação") : null
@@ -154,6 +154,46 @@
     };
   }
   const others = (V, v, n = 3) => shuffle(V.filter((x) => x.w !== v.w)).slice(0, n);
+
+  // Botões com as letras acentuadas, para quem não tem essas teclas à mão. A letra entra onde está o cursor.
+  PT.accentRow = function (input) {
+    return h("div", { class: "acc-row", role: "group", "aria-label": "Letras com acento" }, [..."áàâãéêíóôõúç"].map((c) =>
+      h("button", { class: "acc", type: "button", tabindex: "-1", "aria-label": `Inserir ${c}`, onclick: () => {
+        if (input.disabled) return;
+        const a = input.selectionStart == null ? input.value.length : input.selectionStart, b = input.selectionEnd == null ? a : input.selectionEnd;
+        input.value = input.value.slice(0, a) + c + input.value.slice(b);
+        input.focus({ preventScroll: true });
+        input.setSelectionRange(a + 1, a + 1);
+        input.dispatchEvent(new Event("input"));
+      } }, c)));
+  };
+  // Campo de escrever dos exercícios: a caixa, as letras com acento e uma dica opcional (primeiras letras).
+  function typeBox(answer, api, placeholder) {
+    const input = h("input", { class: "type-in", type: "text", autocomplete: "off", autocapitalize: "off", autocorrect: "off", spellcheck: "false", placeholder: placeholder || "Escreva aqui…" });
+    input.oninput = () => api.setReady(input.value.trim().length > 0);
+    setTimeout(() => input.focus({ preventScroll: true }), 250);
+    const mask = answer.split(" ").map((w) => w[0] + "_".repeat(Math.max(0, [...w].length - 1))).join("  ");
+    const hint = h("button", { class: "link small", type: "button", style: "align-self:center" }, "Preciso de uma dica");
+    hint.onclick = () => { hint.replaceWith(h("div", { class: "type-hint", "aria-live": "polite" }, mask)); input.focus({ preventScroll: true }); };
+    return {
+      input, el: h("div", { class: "stack", style: "gap:10px" }, input, PT.accentRow(input), hint),
+      // igual ao ditado: acento errado ou uma letra trocada contam como quase
+      result(say) {
+        input.disabled = true;
+        const r = PT.dictCheck(input.value, answer);
+        const note = r === "accent" ? "Quase perfeito! Confira os acentos: " + answer : r === "typo" ? "Quase! Tem uma letra errada. O certo é: " + answer : null;
+        return { ok: r !== "wrong", correct: answer, say, note };
+      }
+    };
+  }
+  // Onde a palavra aparece, inteira, dentro da frase de exemplo (para tirar e pedir de volta).
+  function findWord(v) {
+    const x = v.x, i = x.toLowerCase().indexOf(v.w.toLowerCase());
+    if (i < 0) return null;
+    const letter = /[\p{L}\p{N}]/u, before = x[i - 1], after = x[i + v.w.length];
+    if ((before && letter.test(before)) || (after && letter.test(after))) return null;
+    return { pre: x.slice(0, i), word: x.slice(i, i + v.w.length), post: x.slice(i + v.w.length) };
+  }
 
   const RENDER = {
     "pick-word"(it, api) {
@@ -223,6 +263,25 @@
         check() { locked = true; return { ok: norm(answer.map((p) => p.w).join(" ")) === norm(s.s), correct: s.s, say: s.s }; }
       };
     },
+    // Produção: escrever a palavra a partir da definição, sem opções.
+    "type-word"(it, api) {
+      const box = typeBox(it.v.w, api, "Escreva a palavra…");
+      return {
+        el: h("div", { class: "stack" }, h("div", { class: "prompt" }, "Escreva a palavra"),
+          h("div", { class: "big-emoji", "aria-hidden": "true" }, it.v.e), h("p", { style: "text-align:center;font-size:1.1rem" }, it.v.d), box.el),
+        check() { return box.result(it.v.w); }
+      };
+    },
+    // Produção: a palavra some da frase de exemplo e você escreve de volta.
+    "type-fill"(it, api) {
+      const box = typeBox(it.f.word, api, "Escreva a palavra que falta…");
+      return {
+        el: h("div", { class: "stack" }, h("div", { class: "prompt" }, "Escreva a palavra que falta"),
+          h("p", { style: "font-size:1.35rem;font-weight:700" }, it.f.pre, h("span", { class: "blank" }, "   "), it.f.post),
+          h("div", { class: "ctx" }, h("span", { "aria-hidden": "true" }, it.v.e), " ", it.v.d), box.el),
+        check() { return box.result(it.v.x); }
+      };
+    },
     dictate(it, api) {
       const input = h("input", { class: "type-in", id: "dictate-in", type: "text", autocomplete: "off", autocapitalize: "off", spellcheck: "false", placeholder: "Escreva aqui…" });
       input.oninput = () => api.setReady(input.value.trim().length > 0);
@@ -230,7 +289,7 @@
       setTimeout(() => input.focus({ preventScroll: true }), 250);
       return {
         el: h("div", { class: "stack" }, h("div", { class: "prompt" }, "Escreva o que você ouviu"),
-          h("div", { class: "row", style: "justify-content:center;gap:16px" }, PT.speakBtn(it.text, { lg: true }), PT.speakBtn(it.text, { slow: true })), input),
+          h("div", { class: "row", style: "justify-content:center;gap:16px" }, PT.speakBtn(it.text, { lg: true }), PT.speakBtn(it.text, { slow: true })), input, PT.accentRow(input)),
         check() {
           input.disabled = true;
           const r = PT.dictCheck(input.value, it.text);
@@ -269,12 +328,19 @@
     }
   };
 
-  function buildExercises(L) {
+  // Primeiro vem o reconhecimento (escolher), uma vez por palavra. Depois, misturado com as frases, a produção:
+  // escrever a palavra sem opções. Numa lição já feita ("praticar de novo"), tem menos escolher e mais escrever.
+  function buildExercises(L, practice) {
     const V = L.v.map(([w, e, d, x, pt]) => ({ w, e, d, x, pt }));
     const audio = PT.tts.ok;
     const kinds = shuffle(["pick-word", "pick-word", "pick-word", "pick-def", "pick-def", "pick-def", audio ? "listen" : "pick-word", audio ? "listen" : "pick-def"]);
-    const first = shuffle(V.map((v, i) => ({ type: kinds[i] === "listen" && PT.isAbbrev(v.w) ? "pick-word" : kinds[i], v, V })));
+    let first = shuffle(V.map((v, i) => ({ type: kinds[i] === "listen" && PT.isAbbrev(v.w) ? "pick-word" : kinds[i], v, V })));
+    if (practice) first = first.slice(0, 5);
     const rest = [];
+    const typable = shuffle(V.filter((v) => !PT.isAbbrev(v.w) && v.w.length <= 24));
+    const inCtx = typable.filter(findWord).slice(0, practice ? 2 : 1);
+    inCtx.forEach((v) => rest.push({ type: "type-fill", v, f: findWord(v) }));
+    typable.filter((v) => !inCtx.includes(v)).slice(0, practice ? 4 : 2).forEach((v) => rest.push({ type: "type-word", v }));
     if (new Set(V.map((v) => v.e)).size === V.length) rest.push({ type: "match", items: shuffle(V).slice(0, 4) });
     shuffle(L.s).forEach((x, i) => rest.push({ type: i % 2 ? "order" : "fill", s: { s: x[0], blank: x[1], dis: x[2], ctx: x[3] }, L }));
     if (audio) {
@@ -293,7 +359,7 @@
 
   function runLesson(root, L, o) {
     const S = PT.S, prev = S.lessons[L.id] || {}, practice = !!prev.done;
-    const st = { queue: buildExercises(L), idx: 0, total: 0, first: 0, errors: 0, combo: 0, best: 0, xp: 0, retried: new Set() };
+    const st = { queue: buildExercises(L, practice), idx: 0, total: 0, first: 0, errors: 0, combo: 0, best: 0, xp: 0, retried: new Set() };
     const bar = h("div", { class: "bar" }, h("i"));
     const combo = h("div", { class: "combo", "aria-live": "polite" });
     const closeBtn = h("button", { class: "icon-btn", "aria-label": "Sair da lição", html: ICON.close });

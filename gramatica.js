@@ -18,6 +18,62 @@
   PT.gramNewFor = (lessonId) => PT.GRAM.filter((T) => T.parts.some((p) => p.from === lessonId));
   PT.gramCount = () => ({ open: PT.GRAM.filter((T) => open(T).length).length, total: PT.GRAM.length });
 
+  /* ---------- prática ---------- */
+  // Uma pergunta pronta para mostrar. idx é a posição em PT.GRAM_QUIZ[tema] (serve de chave em "Meus erros").
+  PT.gramQuestion = function (topicId, idx) {
+    const T = PT.GRAM.find((x) => x.id === topicId), row = ((PT.GRAM_QUIZ || {})[topicId] || [])[idx];
+    if (!T || !row) return null;
+    const [part, text, answer, wrong] = row;
+    return { T, idx, part: T.parts[part], text, answer, wrong, key: `g:${topicId}:${idx}` };
+  };
+  const questions = (T) => ((PT.GRAM_QUIZ || {})[T.id] || []).map((r, i) => PT.gramQuestion(T.id, i)).filter((q) => q.part && done(q.part.from));
+  // Mostra uma pergunta de escolher. finish(ok, linhas) devolve a barra de resposta (com o botão Continuar).
+  PT.gramAsk = function (q, body, st, finish) {
+    const [pre, post] = q.text.split("___");
+    const opts = PT.shuffle([q.answer, ...q.wrong]);
+    const full = q.text.includes("→") ? q.answer : q.text.replace("___", q.answer).replace(/\s*\([^)]*\)/g, "").replace(/^—\s*/, "").trim();
+    let answered = false;
+    const btns = opts.map((o, i) => h("button", { class: "opt", type: "button" }, h("span", { class: "k" }, i + 1), o));
+    const choose = (i) => {
+      if (answered || !btns[i]) return;
+      answered = true;
+      const ok = opts[i] === q.answer;
+      btns.forEach((b, j) => { b.disabled = true; if (opts[j] === q.answer) b.classList.add("right"); else if (j === i) b.classList.add("wrong"); });
+      blank.textContent = q.answer; blank.classList.add("filled");
+      body.append(finish(ok, h("div", { class: "stack", style: "gap:6px" },
+        h("div", { class: "row", style: "flex-wrap:nowrap" }, PT.tts.ok ? PT.speakBtn(full) : null, h("p", {}, h("strong", {}, full))),
+        h("p", { class: "small" }, `${q.T.t} · ${q.part.h}`))));
+      if (!ok) PT.speak(full);
+    };
+    btns.forEach((b, i) => (b.onclick = () => choose(i)));
+    st.onNum = (n) => choose(n - 1);
+    const blank = h("span", { class: "blank" }, "   ");
+    body.append(
+      h("div", { class: "prompt" }, "Escolha a forma certa"),
+      h("div", { class: "small muted" }, `${q.T.e} ${q.T.t}`),
+      h("p", { style: "font-size:1.35rem;font-weight:700" }, pre, blank, post),
+      h("div", { class: "opts" }, btns));
+  };
+  // Prática de um tema (id) ou de tudo o que já foi liberado (sem id).
+  PT.startGramQuiz = function (topicId) {
+    const T = topicId ? PT.GRAM.find((x) => x.id === topicId) : null;
+    const pool = T ? questions(T) : PT.GRAM.flatMap(questions);
+    PT.runSession({
+      title: T ? `Gramática · ${T.t}` : "Gramática · um pouco de tudo",
+      back: T ? "gram" : "estudo", backArg: T ? T.id : undefined, doneTitle: "Prática completa!",
+      make: () => PT.shuffle(pool).slice(0, T ? 8 : 10),
+      render(q, body, done, st) {
+        PT.gramAsk(q, body, st, (ok, lines) => {
+          if (!ok) PT.mistakes.add(q.key);
+          PT.S.stats.answers++; if (ok) PT.S.stats.correct++;
+          PT.gain(ok ? 3 : 0);
+          return PT.feedbackBar(ok, lines, () => done({ ok, xp: ok ? 3 : 0 }), st);
+        });
+      },
+      summary: (st, items) => h("p", { class: "muted" }, `${st.ok} de ${items.length} certas.` + (st.ok < items.length ? " As que você errou foram para “Meus erros”, na tela inicial." : ""))
+    });
+  };
+
   /* ---------- a aba ---------- */
   PT.views.estudo = function (root) {
     const seen = readSeen(), c = PT.gramCount();
@@ -37,7 +93,8 @@
           h("div", { class: "row", style: "flex-wrap:nowrap;align-items:baseline" }, h("h2", { style: "flex:1" }, "Gramática"), h("span", { class: "lv-count" }, `${c.open}/${c.total} temas`)),
           h("p", { class: "muted small" }, "Cada tema aparece quando você faz a lição da trilha principal que ensina aquilo, e ganha mais partes conforme você avança. Aqui a explicação é mais completa, com tabelas e mais exemplos."),
           h("span", { class: "bar", style: "margin-top:10px", role: "img", "aria-label": `${partsOpen} de ${partsAll} partes liberadas` }, h("i", { style: `width:${Math.round((partsOpen / partsAll) * 100)}%` }))),
-        c.open === 0 ? h("div", { class: "lv-note" }, "Ainda não tem nada aqui. Faça a primeira lição da trilha e a gramática começa a aparecer.") : null,
+        c.open === 0 ? h("div", { class: "lv-note" }, "Ainda não tem nada aqui. Faça a primeira lição da trilha e a gramática começa a aparecer.")
+          : h("button", { class: "btn block", onclick: () => PT.startGramQuiz() }, "Praticar um pouco de tudo · 10 perguntas"),
         PT.GRAM_GROUPS.map(([gid, title]) => {
           const ts = PT.GRAM.filter((T) => T.g === gid);
           return h("div", { class: "stack", style: "gap:8px" },
@@ -94,7 +151,8 @@
         h("button", { class: "link small", style: "text-decoration:none", onclick: () => PT.go("estudo") }, "← Sons e gramática"),
         h("div", { class: "label", style: "margin-top:8px" }, `Gramática · ${group}`),
         h("div", { class: "row", style: "flex-wrap:nowrap;align-items:center" }, h("span", { style: "font-size:2.2rem;line-height:1", "aria-hidden": "true" }, T.e), h("h1", {}, T.t)),
-        h("p", { class: "muted", style: "margin-top:6px" }, T.d)),
+        h("p", { class: "muted", style: "margin-top:6px" }, T.d),
+        questions(T).length ? h("button", { class: "btn block", style: "margin-top:12px", onclick: () => PT.startGramQuiz(T.id) }, `Praticar este tema · ${Math.min(8, questions(T).length)} perguntas`) : null),
       op.map((p) => {
         const L = lessonOf(p.from), isNew = !seen[keyOf(T, p)];
         return h("section", { class: "panel stack gpart" },
@@ -110,6 +168,7 @@
       locked.length ? h("div", { class: "lv-note", style: "text-align:left" },
         h("div", { style: "font-weight:700;color:var(--ink-2);margin-bottom:6px" }, "🔒 Este tema ainda vai crescer:"),
         locked.map((p) => { const L = lessonOf(p.from); return h("div", {}, `${p.h}${L ? ` · depois da lição “${L.t}”` : ""}`); })) : null,
+      questions(T).length ? h("button", { class: "btn block", onclick: () => PT.startGramQuiz(T.id) }, "Praticar este tema") : null,
       h("button", { class: "btn ghost block", onclick: () => PT.go("estudo") }, "Voltar para a gramática")));
     markSeen(op.map((p) => keyOf(T, p)));
   };

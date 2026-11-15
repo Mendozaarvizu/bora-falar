@@ -28,8 +28,13 @@
     root.append(h("div", { class: "stack" },
       h("div", {}, h("h1", {}, "Trilha"),
         h("p", { class: "muted" }, `Organizada pelos níveis do Quadro Europeu Comum de Referência, do A1 ao C2. ${mainDone} de ${main.length} lições completas na trilha principal${PT.TRACKS.length ? ", e há caminhos opcionais em alguns níveis" : ""}. Você pode fazer em qualquer ordem.`)),
-      PT.LEVELS.map((L) => levelSection(L, L.id in saved ? saved[L.id] : L === cur, nl, cur)),
-      PT.soundCard ? PT.soundCard() : null));
+      PT.LEVELS.map((L) => levelSection(L, L.id in saved ? saved[L.id] : L === cur, nl, cur))));
+    // Abre já na sua próxima lição (as unidades completas ficam fechadas), em vez de no topo da página.
+    setTimeout(() => {
+      if (PT.tab !== "trilha" || document.body.classList.contains("focus")) return;
+      const n = [...root.querySelectorAll("details.cefr[open] .node.next")].find((x) => x.offsetParent);
+      if (n) n.scrollIntoView({ block: "center" });
+    }, 60);
   };
 
   function levelSection(L, open, nl, cur) {
@@ -101,10 +106,14 @@
   function unitSection(u, i, nl) {
     const S = PT.S, done = u.lessons.filter(isDone).length;
     const scenes = (u.scenes || []).map((id) => u.track.scenes.find((s) => s.id === id)).filter(Boolean);
-    return h("section", { class: "unit", style: `--u:${u.c}` },
-      h("div", { class: "unit-head" }, h("span", { class: "e", "aria-hidden": "true" }, u.e),
-        h("div", {}, h("div", { class: "label" }, u.track ? `${u.track.short} · Capítulo ${u.n} · ${done}/${u.lessons.length}` : `${u.lvl} · Unidade ${i + 1} · ${done}/${u.lessons.length}`), h("h2", {}, u.t),
-          u.d ? h("div", { class: "unit-d" }, u.d) : null)),
+    // Uma unidade completa fica fechada: toque no título para abrir e praticar de novo.
+    const all = done === u.lessons.length;
+    return h(all ? "details" : "section", { class: "unit" + (all ? " unit-done" : ""), style: `--u:${u.c}` },
+      h(all ? "summary" : "div", { class: "unit-head" }, h("span", { class: "e", "aria-hidden": "true" }, u.e),
+        h("div", { style: "flex:1;min-width:0" }, h("div", { class: "label" }, u.track ? `${u.track.short} · Capítulo ${u.n} · ${done}/${u.lessons.length}` : `${u.lvl} · Unidade ${i + 1} · ${done}/${u.lessons.length}`), h("h2", {}, u.t),
+          u.d ? h("div", { class: "unit-d" }, u.d) : null),
+        all ? h("span", { class: "unit-check", "aria-label": "Unidade completa" }, "✓") : null,
+        all ? h("span", { class: "chev", "aria-hidden": "true", html: ICON.chev }) : null),
       h("div", { class: "path" }, u.lessons.map((l, j) => {
         const st = S.lessons[l.id] || {}, isNext = nl.id === l.id && !st.done;
         const off = [0, 56, 0, -56][(j + i) % 4];
@@ -345,10 +354,102 @@
     shuffle(L.s).forEach((x, i) => rest.push({ type: i % 2 ? "order" : "fill", s: { s: x[0], blank: x[1], dis: x[2], ctx: x[3] }, L }));
     if (audio) {
       const pool = V.filter((v) => !PT.isAbbrev(v.x) && v.x.split(" ").length <= 7);
-      if (pool.length) rest.push({ type: "dictate", text: pick(pool).x });
+      if (pool.length) { const dv = pick(pool); rest.push({ type: "dictate", text: dv.x, v: dv }); }
     }
     return [...first, ...shuffle(rest)];
   }
+
+  /* ---------- meus erros ----------
+     O que você erra nas lições (e na prática da gramática) fica guardado em PT.S.mistakes:
+     "w:<lição>:<palavra>", "s:<lição>:<nº da frase>" ou "g:<tema>:<nº da pergunta>" → { t: quando, ok: 1 se já resolveu }.
+     Um erro sai da lista quando você acerta na sessão "Meus erros". */
+  const M = () => (PT.S.mistakes = PT.S.mistakes || {});
+  PT.mistakes = {
+    add(key) { M()[key] = { t: Date.now() }; PT.save(); },
+    resolve(key) { M()[key] = { t: Date.now(), ok: 1 }; PT.save(); },
+    drop(key) { delete M()[key]; },
+    pending() { return Object.entries(M()).filter(([, m]) => !m.ok).sort((a, b) => a[1].t - b[1].t).map(([k]) => k); },
+    // os resolvidos ficam um tempo (para outro aparelho saber) e depois somem
+    prune() { const old = Date.now() - 30 * 864e5; for (const [k, m] of Object.entries(M())) if (m.ok && m.t < old) delete M()[k]; }
+  };
+  function noteMistake(it, L) {
+    if (it.s) PT.mistakes.add(`s:${L.id}:${L.s.findIndex((x) => x[0] === it.s.s)}`);
+    else if (it.v) PT.mistakes.add(`w:${L.id}:${it.v.w}`);
+  }
+  // Transforma os erros guardados em exercícios. Palavras voltam como "escreva a palavra"; frases, como completar ou montar.
+  function mistakeItems(max = 12) {
+    const lessons = PT.allLessons(), out = [];
+    for (const key of PT.mistakes.pending()) {
+      if (out.length >= max) break;
+      const [kind, id, ...r] = key.split(":"), rest = r.join(":");
+      if (kind === "g") {
+        const q = PT.gramQuestion ? PT.gramQuestion(id, Number(rest)) : null;
+        if (q) out.push({ type: "gram", q, key }); else PT.mistakes.drop(key);
+        continue;
+      }
+      const L = lessons.find((l) => l.id === id);
+      const V = L ? L.v.map(([w, e, d, x, pt]) => ({ w, e, d, x, pt })) : [];
+      if (kind === "w") {
+        const v = V.find((x) => x.w === rest);
+        if (!v) { PT.mistakes.drop(key); continue; }
+        out.push({ type: !PT.isAbbrev(v.w) && v.w.length <= 24 ? "type-word" : "pick-word", v, V, key, from: L.t });
+      } else {
+        const x = L && L.s[Number(rest)];
+        if (!x) { PT.mistakes.drop(key); continue; }
+        out.push({ type: Number(rest) % 2 ? "order" : "fill", s: { s: x[0], blank: x[1], dis: x[2], ctx: x[3] }, L, key, from: L.t });
+      }
+    }
+    return out;
+  }
+  PT.mistakesCard = function () {
+    const n = PT.mistakes.pending().length;
+    if (!n) return null;
+    return h("button", { class: "gunlock", type: "button", onclick: PT.startMistakes },
+      h("span", { class: "label" }, "🎯 Meus erros"),
+      h("b", {}, n === 1 ? "1 erro para praticar" : `${n} erros para praticar`),
+      h("small", {}, "O que você errou nas lições volta aqui. Acertou, sai da lista."));
+  };
+  PT.startMistakes = function () {
+    PT.mistakes.prune();
+    PT.runSession({
+      title: "Meus erros", back: "inicio", doneTitle: "Erros praticados!",
+      make: () => mistakeItems(),
+      render(it, body, done, st) {
+        const finish = (ok, lines) => {
+          if (ok) PT.mistakes.resolve(it.key); else PT.mistakes.add(it.key); // errou de novo: volta para o fim da fila
+          PT.S.stats.answers++; if (ok) PT.S.stats.correct++;
+          PT.gain(ok ? 3 : 0);
+          return PT.feedbackBar(ok, lines, () => done({ ok, xp: ok ? 3 : 0 }), st);
+        };
+        if (it.type === "gram") return PT.gramAsk(it.q, body, st, finish);
+        let ready = false, checked = false;
+        const checkBtn = h("button", { class: "btn block", disabled: true }, "Verificar");
+        const foot = h("div", { class: "feedback" }, checkBtn);
+        const api = { setReady(v) { ready = v; checkBtn.disabled = !v; }, autoDone() {} };
+        const ex = RENDER[it.type](it, api);
+        const doCheck = () => {
+          if (!ready || checked) return;
+          checked = true;
+          const r = ex.check();
+          foot.replaceWith(finish(r.ok, h("div", { class: "row", style: "flex-wrap:nowrap" },
+            h("div", { style: "flex:1" },
+              r.note ? h("p", { class: "small" }, r.note) : null,
+              !r.ok && r.correct ? h("p", {}, "Resposta certa: ", h("strong", {}, r.correct)) : null,
+              r.ok ? h("p", { class: "small" }, "Resolvido: saiu da sua lista.") : h("p", { class: "small" }, "Continua na lista para a próxima vez.")),
+            r.say && PT.tts.ok ? PT.speakBtn(r.say) : null)));
+          if (!r.ok && r.say) PT.speak(r.say);
+        };
+        checkBtn.onclick = doCheck;
+        st.onEnter = doCheck;
+        st.onNum = (n) => { if (!checked && ex.choose) ex.choose(n); };
+        body.append(h("div", { class: "small muted" }, `Da lição “${it.from}”`), ex.el, foot);
+      },
+      summary(st, items) {
+        const left = PT.mistakes.pending().length;
+        return h("p", { class: "muted" }, `${st.ok} de ${items.length} resolvidos. ` + (left ? `Ainda ${left === 1 ? "tem 1 erro" : `tem ${left} erros`} na lista.` : "A lista está vazia!"));
+      }
+    });
+  };
 
   /* ---------- lição ---------- */
   // o.explain: mostra a explicação e as palavras de novo, mesmo numa lição já feita.
@@ -449,7 +550,7 @@
           if (st.combo === 10) PT.award("combo10");
         } else {
           st.combo = 0; st.errors++;
-          if (!it.retry) st.queue.push({ ...it, retry: true });
+          if (!it.retry) { st.queue.push({ ...it, retry: true }); noteMistake(it, L); }
         }
         combo.textContent = st.combo >= 3 ? `🔥 ${st.combo}` : "";
         const cont = h("button", { class: "btn block " + (r.ok ? "good" : "bad"), onclick: nextItem }, "Continuar");

@@ -439,6 +439,14 @@ details[open] > summary .chev { transform: rotate(90deg); }
 .acc:active { transform: translateY(2px); box-shadow: none; }
 .type-hint { align-self: center; font-family: var(--ipa); font-size: 1.25rem; font-weight: 700; letter-spacing: .12em; color: var(--ink-2); white-space: pre-wrap; text-align: center; }
 
+/* ---------- trilha: unidade completa fechada ---------- */
+details.unit > summary { list-style: none; cursor: pointer; }
+details.unit > summary::-webkit-details-marker { display: none; }
+details.unit:not([open]) { gap: 0; }
+.unit-done > .unit-head .chev { color: rgba(255,255,255,.85); }
+.unit-check { flex: none; width: 26px; height: 26px; border-radius: 999px; background: rgba(255,255,255,.22); display: grid; place-items: center; font-weight: 800; font-size: .9rem; }
+.blank.filled { border-bottom-style: solid; color: var(--good); padding: 0 4px; white-space: pre-wrap; }
+
 /* ---------- gramática ---------- */
 .gcard { width: 100%; text-align: left; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; display: flex; align-items: center; gap: 12px; transition: transform .12s ease, border-color .12s ease; }
 .gcard:hover { transform: translateY(-1px); border-color: var(--ink-3); }
@@ -537,6 +545,7 @@ details[open] > summary .chev { transform: rotate(90deg); }
 <script charset="utf-8" src="data-trilha-sons.js"></script>
 <script charset="utf-8" src="trilha-sons.js"></script>
 <script charset="utf-8" src="data-gramatica.js"></script>
+<script charset="utf-8" src="data-gramatica-quiz.js"></script>
 <script charset="utf-8" src="gramatica.js"></script>
 <script charset="utf-8" src="music.js"></script>
 <script charset="utf-8" src="chat.js"></script>

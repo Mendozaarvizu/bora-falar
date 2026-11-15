@@ -87,7 +87,7 @@
   const KEY = "borafalar.v1";
   function fresh() {
     return {
-      v: 1, xp: 0, days: {}, lessons: {}, cards: {}, custom: {}, badges: {},
+      v: 1, xp: 0, days: {}, lessons: {}, cards: {}, custom: {}, badges: {}, mistakes: {},
       stats: { answers: 0, correct: 0, reviews: 0, listenOk: 0, dictOk: 0, msgs: 0, evals: 0, bestCombo: 0, ipaOk: 0 },
       settings: { goal: 150, rate: 1, voice: "", ptNotes: true, name: "", night: false, music: { on: false, track: "bossa", vol: 0.4 } },
       lastActive: null, updatedAt: 0, resetAt: 0
@@ -129,6 +129,9 @@
       if (!w || (v.reps || 0) > (w.reps || 0) || ((v.reps || 0) === (w.reps || 0) && (v.due || 0) > (w.due || 0))) out.cards[k] = v;
     }
     out.custom = { ...(b.custom || {}), ...(a.custom || {}) };
+    // erros para praticar: vale o registro mais recente de cada um (um erro resolvido fica marcado, não some)
+    out.mistakes = { ...(b.mistakes || {}) };
+    for (const [k, v] of Object.entries(a.mistakes || {})) { const w = out.mistakes[k]; if (!w || (v.t || 0) >= (w.t || 0)) out.mistakes[k] = v; }
     out.badges = { ...(a.badges || {}) };
     for (const [k, v] of Object.entries(b.badges || {})) out.badges[k] = Math.min(v, out.badges[k] || Infinity);
     for (const k of Object.keys(out.stats)) out.stats[k] = Math.max((a.stats || {})[k] || 0, (b.stats || {})[k] || 0);
@@ -546,6 +549,8 @@
           h("span", { class: "tick", "aria-hidden": "true" }, "✓"),
           h("button", { class: "link what", style: "text-align:left;color:inherit;text-decoration:none;font-weight:400", onclick: p.go }, p.what),
           h("span", { class: "small muted" }, p.min))))),
+
+      PT.mistakesCard ? PT.mistakesCard() : null,
 
       h("div", { class: "grid2" },
         h("button", { class: "tile", onclick: () => (reviewN ? PT.startReview() : PT.go("cartoes")) }, h("span", { class: "e" }, "🃏"), h("b", {}, "Revisar cartões"), h("span", { class: "small muted" }, reviewN ? `${reviewN} para hoje` : "Nada para hoje")),

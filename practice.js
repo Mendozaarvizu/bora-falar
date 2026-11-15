@@ -271,10 +271,28 @@
     return [...new Set(list)].filter((s) => !PT.isAbbrev(s) && s.split(" ").length <= 9);
   }
 
+  // Os pares do treino: os clássicos (PT.PAIRS) mais todos os pares da Trilha de sons, sem repetir.
+  function pairPool() {
+    const seen = new Set(), out = [];
+    const add = (a, b, hint) => { const k = [a, b].sort().join("|"); if (a !== b && !seen.has(k)) { seen.add(k); out.push([a, b, hint]); } };
+    PT.PAIRS.forEach(([a, b, hint]) => add(a, b, hint));
+    (PT.SOUND_UNITS || []).forEach((u) => u.lessons.forEach((l) => {
+      if (l.pt || l.hide || !l.pairs) return;
+      l.pairs.forEach(([a, b]) => { if (a.length <= 12 && b.length <= 12) add(a, b, l.t); });
+    }));
+    return out;
+  }
+  // As frases do "Repita comigo": as do app mais as frases das lições que você já fez.
+  function phrasePool(n) {
+    const mine = PT.allLessons().filter((l) => (PT.S.lessons[l.id] || {}).done)
+      .flatMap((l) => l.s.map((x) => [x[0], x[3]])).filter(([t]) => t.split(" ").length <= 9 && !PT.isAbbrev(t));
+    const own = shuffle(mine).slice(0, Math.min(mine.length, n - 3));
+    return shuffle([...own, ...shuffle(PT.PHRASES).slice(0, n - own.length)]);
+  }
   PT.startPairs = function () {
     runSession({
       title: "Pares mínimos", back: "ouvir",
-      make: () => shuffle(PT.PAIRS).slice(0, 10).map((p) => ({ p, target: Math.random() < 0.5 ? 0 : 1 })),
+      make: () => shuffle(pairPool()).slice(0, 10).map((p) => ({ p, target: Math.random() < 0.5 ? 0 : 1 })),
       render(it, body, done, st) {
         const [a, b, hint] = it.p, word = it.p[it.target];
         let answered = false;
@@ -338,7 +356,7 @@
   PT.startRepeat = function () {
     runSession({
       title: "Repita comigo", back: "ouvir", doneTitle: "Boa conversa com o espelho!",
-      make: () => shuffle(PT.PHRASES).slice(0, 8),
+      make: () => phrasePool(8),
       summary: (st, items) => h("p", { class: "muted" }, `${items.length} frases praticadas em voz alta.`),
       render([text, ctx], body, done, st) {
         const grade = (xp, ok) => { PT.gain(xp, { o: 1 }); done({ ok, xp }); };
@@ -367,6 +385,7 @@
       h("div", {}, h("h1", {}, "Ouvir"), h("p", { class: "muted" }, "Treine o ouvido e a boca com a pronúncia do Brasil.")),
       warn ? h("div", { class: "notice" }, warn) : null,
       h("div", { class: "grid2" },
+        PT.storyTile ? PT.storyTile() : null,
         h("button", { class: "tile", onclick: PT.startPairs, disabled: !tts.ok }, h("span", { class: "e" }, "👂"), h("b", {}, "Pares mínimos"), h("span", { class: "small muted" }, "avó ou avô? pão ou pau?")),
         h("button", { class: "tile", onclick: PT.startDictation, disabled: !tts.ok }, h("span", { class: "e" }, "✍️"), h("b", {}, "Ditado"), h("span", { class: "small muted" }, "Ouça frases e escreva")),
         h("button", { class: "tile", onclick: PT.startRepeat, disabled: !tts.ok }, h("span", { class: "e" }, "🗣️"), h("b", {}, "Repita comigo"), h("span", { class: "small muted" }, "Frases do dia a dia em voz alta")),

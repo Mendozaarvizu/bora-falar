@@ -132,20 +132,48 @@
   }
 
   /* ---------- revisão de cartões ---------- */
+  // A frase de exemplo com a palavra tirada, para o cartão "Qual é a palavra?" testar a palavra em contexto.
+  function cloze(v) {
+    if (!v.x) return null;
+    const i = v.x.toLowerCase().indexOf(v.w.toLowerCase());
+    if (i < 0) return null;
+    const letter = /[\p{L}\p{N}]/u, a = v.x[i - 1], b = v.x[i + v.w.length];
+    if ((a && letter.test(a)) || (b && letter.test(b))) return null;
+    return { pre: v.x.slice(0, i), post: v.x.slice(i + v.w.length) };
+  }
+  // Uma rodada tem no máximo ROUND cartões; no fim, se ainda tiver cartões para hoje, a tela oferece mais uma.
+  const ROUND = 20;
   PT.startReview = function () {
     runSession({
-      title: "Revisão de cartões", back: "cartoes", doneTitle: "Revisão feita!", again: false,
-      make: () => PT.srs.queue(),
-      summary: (st) => h("p", { class: "muted" }, `${st.i} cartões revisados${st.known ? ` (${st.known} ${st.known === 1 ? "palavra que você já sabia" : "palavras que você já sabia"})` : ""}. As palavras voltam na hora certa, antes de você esquecer.`),
+      title: "Revisão de cartões", back: "cartoes", doneTitle: "Rodada feita!", again: false,
+      make: () => PT.srs.queue().slice(0, ROUND),
+      summary: (st) => {
+        const left = PT.srs.queue().length;
+        return h("div", { class: "stack", style: "width:100%;gap:14px;align-items:center" },
+          h("p", { class: "muted" }, `${st.i} cartões revisados${st.known ? ` (${st.known} ${st.known === 1 ? "palavra que você já sabia" : "palavras que você já sabia"})` : ""}. As palavras voltam na hora certa, antes de você esquecer.`),
+          left ? h("p", { class: "small muted" }, `Ainda ${left === 1 ? "tem 1 cartão" : `tem ${left} cartões`} para hoje. Pode parar aqui ou fazer mais uma rodada.`) : h("p", { class: "small muted" }, "Era tudo por hoje!"),
+          left ? h("button", { class: "btn block", onclick: PT.startReview }, `Mais ${Math.min(ROUND, left)} cartões`) : null);
+      },
       render(id, body, done, st, items) {
         const [key, dir] = id.split("|");
         const v = wordMap()[key];
         if (!v) { done({ ok: true }); return; }
         const card = h("div", { class: "panel flash" });
+        // "Qual é a palavra?": a frase de exemplo com um espaço no lugar da palavra. Enquanto o cartão é novo,
+        // a definição aparece junto; depois que você já sabe (intervalo de 4 dias ou mais), fica atrás de um toque.
+        const pFront = () => {
+          const cz = cloze(v), mature = ((PT.S.cards[id] || {}).iv || 0) >= 4;
+          const def = h("p", { style: "font-size:1.1rem;max-width:34ch" }, v.d);
+          const showDef = h("button", { class: "link small", type: "button" }, "Mostrar a definição");
+          showDef.onclick = () => showDef.replaceWith(def);
+          return [h("div", { class: "label" }, cz ? "Qual é a palavra que falta?" : "Qual é a palavra?"), h("div", { class: "big-emoji" }, v.e),
+            cz ? h("p", { class: "cloze" }, cz.pre, h("span", { class: "blank" }, "   "), cz.post) : null,
+            cz && mature ? showDef : def];
+        };
         const front = () => {
           PT.put(card, ...(dir === "r"
             ? [h("div", { class: "label" }, "O que quer dizer?"), h("div", { class: "row", style: "justify-content:center" }, h("div", { class: "word-hero" }, v.w), PT.speakBtn(v.w))]
-            : [h("div", { class: "label" }, "Qual é a palavra?"), h("div", { class: "big-emoji" }, v.e), h("p", { style: "font-size:1.1rem;max-width:34ch" }, v.d)]));
+            : pFront()));
           if (dir === "r" && !PT.isAbbrev(v.w)) PT.speakSoon(v.w, 200);
         };
         const reveal = h("button", { class: "btn block" }, "Mostrar resposta");
@@ -187,8 +215,10 @@
             const pool = Object.keys(PT.S.cards).filter((cid) => PT.S.cards[cid].n && !inSession.has(cid));
             items.push(...[...pool.filter((cid) => cid.endsWith("|r")), ...pool.filter((cid) => cid.endsWith("|p"))].slice(0, freed));
             st.known = (st.known || 0) + 1;
-            PT.save();
-            done({ ok: true });
+            // conta como uma revisão: dá XP e marca "Revisar os cartões" no plano do dia
+            PT.S.stats.reviews++;
+            PT.gain(2, { r: 1 });
+            done({ ok: true, xp: 2 });
           };
           PT.put(foot, h("div", { class: "grades" }, [1, 2, 3, 4].map((g) =>
             h("button", { class: `btn ${cls[g - 1]}`, onclick: () => grade(g) }, names[g - 1], h("small", {}, ivLabel(schedule(c, g))))),
@@ -216,7 +246,7 @@
           h("div", { class: "stat" }, h("b", {}, c.due), h("span", {}, "para revisar")),
           h("div", { class: "stat" }, h("b", {}, c.fresh), h("span", {}, "novos hoje")),
           h("div", { class: "stat" }, h("b", {}, mastered), h("span", {}, "dominadas"))),
-        n ? h("button", { class: "btn block", onclick: PT.startReview }, `Revisar agora · ${n}`)
+        n ? h("button", { class: "btn block", onclick: PT.startReview }, n > 20 ? `Revisar agora · 20 de ${n}` : `Revisar agora · ${n}`)
           : h("p", { class: "muted", style: "text-align:center" }, "Tudo em dia! Volte amanhã ou faça uma lição nova."),
         h("p", { class: "small muted" }, "Atalhos: espaço mostra a resposta, 1–4 escolhe a nota e 5 é “Já sei”, para palavras que você já conhece."))
         : h("section", { class: "panel stack" },

@@ -4,10 +4,9 @@
   const { h, $ } = PT;
 
   // Cada faixa é dividida em partes (limite de tamanho por arquivo); elas tocam em sequência e em loop.
-  const TRACKS = [
-    { id: "bossa", e: "🎸", t: "Bossa nova", d: "Clássicos brasileiros para relaxar", parts: ["music/bossa-1.mp4", "music/bossa-2.mp4", "music/bossa-3.mp4"] },
-    { id: "ambiente", e: "🌤️", t: "Ambiente calmo", d: "Música suave para se concentrar", parts: ["music/ambiente-1.mp4", "music/ambiente-2.mp4"] }
-  ];
+  // Sem faixas por enquanto: o botão de música fica escondido até que novas faixas sejam adicionadas aqui.
+  // Formato: { id, e, t, d, parts: ["music/nome-1.mp4", ...] }
+  const TRACKS = [];
   const POS_KEY = "borafalar.music.pos";
   const audio = new Audio();
   audio.preload = "none";
@@ -174,10 +173,11 @@
 
   PT.music = {
     audio,
-    refresh() { render(); },
+    refresh() { if (TRACKS.length) render(); },
     init() {
       const btn = $("#music-btn");
       if (!btn) return;
+      if (!TRACKS.length) { btn.hidden = true; return; }
       btn.onclick = () => (pop ? closePop() : openPop());
       render();
       if (cfg().on) play();

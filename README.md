@@ -28,7 +28,7 @@ Plain HTML and JavaScript, with no build step and no dependencies. `index.html` 
 | `gramatica.js` | Grammar section and quizzes |
 | `escuta.js` | Short listening stories |
 | `chat.js` | AI conversation (starts the app) |
-| `music.js`, `music/` | Optional background music |
+| `music.js` | Background music player (no tracks yet; the button stays hidden until some are added) |
 
 The app is published as a Claude artifact. It uses the artifact runtime (`window.claude`) for AI features and for syncing progress across devices. Without that runtime, lessons, cards, and drills still work and progress is kept in `localStorage`. AI stories and chat are unavailable. Speech uses the browser's built-in voices.
 
@@ -45,9 +45,6 @@ python3 -m http.server 8000
 
 ## License
 
-The code and content are under the [MIT License](LICENSE), **except**:
+The code and content are under the [MIT License](LICENSE), **except** `data-path-b-1.js`, `data-path-b-2.js` and `data-path-b-3.js` (Optional Path B).
 
-- `data-path-b-1.js`, `data-path-b-2.js`, `data-path-b-3.js` (Optional Path B)
-- the `music/` folder
-
-Those files are not licensed, and all rights are reserved. Leave them out when reusing this repository, for example as training data. The rest of the app is built to work without them; Path B and the background music just won't appear.
+Those files are not licensed, and all rights are reserved. Leave them out when reusing this repository, for example as training data. The rest of the app is built to work without them; Path B just won't appear.

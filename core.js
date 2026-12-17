@@ -96,7 +96,8 @@
   function hydrate(o) {
     const f = fresh();
     if (!o || typeof o !== "object") return f;
-    return { ...f, ...o, stats: { ...f.stats, ...(o.stats || {}) }, settings: { ...f.settings, ...(o.settings || {}) } };
+    const out = { ...f, ...o, stats: { ...f.stats, ...(o.stats || {}) }, settings: { ...f.settings, ...(o.settings || {}) } };
+    return out;
   }
   function readLocal() { try { return JSON.parse(localStorage.getItem(KEY) || "null"); } catch (e) { return null; } }
   function writeLocal() { try { localStorage.setItem(KEY, JSON.stringify(PT.S)); } catch (e) { /* sem armazenamento local */ } }

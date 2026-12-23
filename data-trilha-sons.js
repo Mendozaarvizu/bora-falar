@@ -17,7 +17,7 @@ PT.SOUND_UNITS = [
           "A letra **e** tem dois sons na sílaba forte. O **ê fechado** [e] é o **e** do espanhol: [[você]], [[mesa]], [[medo]].",
           "O **é aberto** [ɛ] não existe no espanhol. Abra mais a boca, como num sorriso grande, e deixe a língua descer: [[café]], [[pé]], [[ela]].",
           "Compare: [[seu]] (fechado) × [[céu]] (aberto). [[meu]] × [[mel]]. Só a abertura da boca muda, e a palavra é outra.",
-          "**Como saber pela escrita?** O acento agudo (**é**) é sempre aberto. O circunflexo (**ê**) é sempre fechado. Sem acento, pode ser um ou outro: é preciso ouvir e guardar cada palavra.",
+          "**Como saber pela escrita?** O acento agudo (**é**) é aberto (só no final **-ém**, como em também, o som é nasal). O circunflexo (**ê**) é sempre fechado. Sem acento, pode ser um ou outro: é preciso ouvir e guardar cada palavra.",
           "**Truque:** diga o **e** do espanhol e desça o queixo um dedo, sem mexer a língua para trás. Esse é o [ɛ]."
         ],
         cats: [
@@ -43,7 +43,7 @@ PT.SOUND_UNITS = [
         ],
         pairs: [["avô", "avó"], ["vovô", "vovó"], ["sou", "sol"], ["pôde", "pode"]],
         ipa: [["avó", "aˈvɔ"], ["avô", "aˈvo"], ["bola", "ˈbɔlɐ"], ["bolo", "ˈbolu"], ["sol", "ˈsɔw"], ["sou", "ˈsow"], ["hora", "ˈɔɾɐ"], ["ovo", "ˈovu"]],
-        say: ["avó", "avô", "sol", "A vovó e o vovô moram na escola."]
+        say: ["avó", "avô", "sol", "A vovó e o vovô moram na roça."]
       },
       {
         id: "sn-v3", e: "🎯", t: "As sete juntas", sym: "[i e ɛ a ɔ o u]",

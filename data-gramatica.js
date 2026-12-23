@@ -516,7 +516,7 @@ PT.GRAM = [
         from: "h1", h: "Verbos regulares",
         p: [
           "O **pretérito perfeito** fala de ações que começaram e terminaram no passado: **Ontem eu trabalhei.**",
-          "Repare: na forma de **nós**, os verbos em **-ar** e **-ir** ficam iguais ao presente (falamos, abrimos). O contexto mostra o tempo."
+          "Repare: na forma de **nós**, os verbos regulares ficam iguais ao presente (falamos, comemos, abrimos). O contexto mostra o tempo."
         ],
         table: [["", "falar", "comer", "abrir"], ["eu", "falei", "comi", "abri"], ["você · ele · ela · a gente", "falou", "comeu", "abriu"], ["nós", "falamos", "comemos", "abrimos"], ["vocês · eles · elas", "falaram", "comeram", "abriram"]],
         ex: ["Ontem eu trabalhei até tarde.", "Você já comeu?", "A gente saiu ontem à noite.", "Eles compraram uma casa.", "Eu morei dois anos em Lisboa."],
@@ -677,7 +677,7 @@ PT.GRAM = [
         p: [
           "Os dias de segunda a sexta são femininos (**a** segunda-feira); **o** sábado e **o** domingo são masculinos.",
           "**na** segunda = nesta segunda. **às** segundas ou **toda** segunda = sempre. **no** sábado · **aos** sábados.",
-          "Meses e anos usam **em**: **em** maio, **em** 2020. O dia do mês usa **no dia** ou só **dia**: **no dia** cinco de maio.",
+          "Meses e anos usam **em**: **em** maio, **em** 2020. O dia do mês usa **no dia** ou só **dia**: **no dia** cinco de maio. Na escrita, também **em** 5 de maio.",
           "Os meses e os dias se escrevem com letra minúscula."
         ],
         table: [["Quando?", "Preposição", "Exemplo"], ["um dia da semana", "na · no", "na quarta, no domingo"], ["sempre nesse dia", "às · aos · toda", "às quartas, aos domingos"], ["um mês ou um ano", "em", "em março, em 2024"], ["uma data", "no dia · dia", "no dia 12 de outubro"], ["uma parte do dia", "de · à", "de manhã, à noite"], ["uma estação", "no · na", "no verão, na primavera"]],

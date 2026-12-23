@@ -5,16 +5,16 @@
   const { h, shuffle, pick, ICON } = PT;
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
-  /* História: { nivel, titulo, linhas: [[quem, fala]], perguntas: [[pergunta, certa, errada, errada]] } */
+  /* História: { nivel, titulo, vozes: { quem: "f" ou "m" }, linhas: [[quem, fala]], perguntas: [[pergunta, certa, errada, errada]] } */
   const BANK = [
-    { nivel: "A1", titulo: "No mercado", linhas: [
+    { nivel: "A1", titulo: "No mercado", vozes: { Cliente: "f", Vendedor: "m" }, linhas: [
       ["Cliente", "Bom dia! Quanto custa o quilo de tomate?"], ["Vendedor", "Oito reais. Hoje está barato!"],
       ["Cliente", "Então eu quero dois quilos. Tem banana?"], ["Vendedor", "Tem, sim. A dúzia custa seis reais."],
       ["Cliente", "Quero uma dúzia também. Posso pagar no Pix?"], ["Vendedor", "Pode! São vinte e dois reais."]],
       perguntas: [["Quanto custa o quilo de tomate?", "Oito reais", "Seis reais", "Vinte e dois reais"],
         ["O que mais o cliente compra?", "Uma dúzia de bananas", "Dois quilos de banana", "Um quilo de laranja"],
         ["Como o cliente vai pagar?", "No Pix", "Em dinheiro", "No cartão"]] },
-    { nivel: "A1", titulo: "Convite para sábado", linhas: [
+    { nivel: "A1", titulo: "Convite para sábado", vozes: { Bia: "f", "Léo": "m" }, linhas: [
       ["Bia", "Oi, Léo! O que você vai fazer no sábado?"], ["Léo", "De manhã eu vou trabalhar. E você?"],
       ["Bia", "Eu vou fazer um churrasco em casa, às duas da tarde. Você vem?"], ["Léo", "Às duas eu posso! O que eu levo?"],
       ["Bia", "Traz um refrigerante. A carne eu já comprei."], ["Léo", "Combinado! Até sábado!"]],
@@ -27,21 +27,21 @@
       perguntas: [["Com quem a Carla mora?", "Com a mãe e a avó", "Com os dois irmãos", "Sozinha"],
         ["Onde mora a Júlia?", "Em Portugal", "Em São Paulo", "Em Recife"],
         ["O que a Carla faz à noite?", "Estuda inglês", "Trabalha no hospital", "Liga para o Pedro"]] },
-    { nivel: "A2", titulo: "Deu problema no apartamento", linhas: [
+    { nivel: "A2", titulo: "Deu problema no apartamento", vozes: { Marina: "f", Jorge: "m" }, linhas: [
       ["Marina", "Alô, seu Jorge? É a Marina, do apartamento trezentos e dois."], ["Jorge", "Oi, Marina! Aconteceu alguma coisa?"],
       ["Marina", "O chuveiro quebrou ontem à noite e a pia da cozinha está entupida."], ["Jorge", "Nossa! Eu posso mandar o encanador amanhã de manhã. Você vai estar em casa?"],
       ["Marina", "De manhã eu trabalho. Pode ser depois das seis?"], ["Jorge", "Pode. Ele passa aí às seis e meia."]],
       perguntas: [["Qual é o problema?", "O chuveiro quebrou e a pia está entupida", "A geladeira parou de funcionar", "Acabou a luz no prédio"],
         ["Por que o encanador não vai de manhã?", "Porque a Marina trabalha de manhã", "Porque o encanador está doente", "Porque o seu Jorge vai viajar"],
         ["A que horas o encanador vai passar?", "Às seis e meia", "Às seis da manhã", "Ao meio-dia"]] },
-    { nivel: "A2", titulo: "Quando eu era criança", linhas: [
+    { nivel: "A2", titulo: "Quando eu era criança", vozes: { "": "m" }, linhas: [
       ["", "Quando eu era criança, eu morava numa cidade pequena no interior de Minas."], ["", "Todo dia eu ia para a escola a pé com o meu irmão."],
       ["", "Depois da aula, a gente jogava bola na rua até escurecer."], ["", "Um dia, eu caí da bicicleta e quebrei o braço."],
       ["", "Fiquei um mês sem jogar bola, mas li muitos gibis!"]],
       perguntas: [["Onde o narrador morava?", "Numa cidade pequena em Minas", "Numa cidade grande", "Na praia"],
         ["Como ele ia para a escola?", "A pé, com o irmão", "De ônibus", "De bicicleta"],
         ["O que aconteceu um dia?", "Ele caiu da bicicleta e quebrou o braço", "Ele perdeu a bola", "O irmão dele ficou doente"]] },
-    { nivel: "A2", titulo: "Trocar um presente", linhas: [
+    { nivel: "A2", titulo: "Trocar um presente", vozes: { Cliente: "m", Vendedora: "f" }, linhas: [
       ["Cliente", "Boa tarde! Eu gostaria de trocar esta camisa."], ["Vendedora", "Claro! Qual é o problema?"],
       ["Cliente", "Ganhei de presente, mas ficou pequena. Tem um número maior?"], ["Vendedora", "Dessa cor, não tem. Tem em azul ou em preto."],
       ["Cliente", "Então eu vou levar a azul. Precisa da nota fiscal?"], ["Vendedora", "Precisa, sim. Ah, que bom, você trouxe!"]],
@@ -87,16 +87,19 @@
     const r = await sample.json(`Você escreve material de escuta para um aluno de português do Brasil que fala espanhol e está no nível ${L.id} do QECR.
 Escreva um diálogo curto e natural (ou uma narração curta, se o tema pedir) sobre: ${pick(TEMAS)}.
 ${COMO[L.id] || "Use linguagem natural e variada, adequada ao nível " + L.id + ". De 7 a 9 falas."}
+Num diálogo falam só duas pessoas: uma mulher e um homem, com nomes que deixem isso claro.
 Escreva os números por extenso. Não use gíria rara, abreviações de internet nem emojis.${words ? `\nQuando couber, use algumas destas palavras que o aluno está estudando: ${words}.` : ""}
 Depois faça 3 perguntas de compreensão, em português simples, cada uma com 3 opções curtas. A resposta certa tem que estar clara no texto, e as erradas têm que ser plausíveis mas erradas. As perguntas não podem ser respondidas sem ouvir o texto.
 Responda só com JSON neste formato:
-{"titulo": "até 5 palavras", "linhas": [{"quem": "nome de quem fala, ou vazio numa narração", "fala": "a frase"}], "perguntas": [{"pergunta": "...", "opcoes": ["...", "...", "..."], "certa": 0}]}`, { modelTier: "default", cache: false, signal });
+{"titulo": "até 5 palavras", "linhas": [{"quem": "nome de quem fala, ou vazio numa narração", "genero": "f" se é mulher, "m" se é homem, "" numa narração sem personagem, "fala": "a frase"}], "perguntas": [{"pergunta": "...", "opcoes": ["...", "...", "..."], "certa": 0}]}`, { modelTier: "default", cache: false, signal });
     if (!r || !Array.isArray(r.linhas) || !Array.isArray(r.perguntas)) return null;
     const linhas = r.linhas.filter((l) => l && typeof l.fala === "string" && l.fala.trim()).map((l) => [String(l.quem || "").slice(0, 24), l.fala.trim().slice(0, 240)]).slice(0, 12);
     const perguntas = r.perguntas.filter((q) => q && typeof q.pergunta === "string" && Array.isArray(q.opcoes) && q.opcoes.length === 3 && [0, 1, 2].includes(q.certa))
       .map((q) => { const o = q.opcoes.map((x) => String(x).slice(0, 120)); return [q.pergunta.slice(0, 200), o[q.certa], ...o.filter((x, i) => i !== q.certa)]; }).slice(0, 4);
+    const vozes = {};
+    r.linhas.forEach((l) => { const q = l && String(l.quem || "").slice(0, 24); if (l && (l.genero === "f" || l.genero === "m") && !vozes[q]) vozes[q] = l.genero; });
     if (linhas.length < 3 || perguntas.length < 2) return null;
-    return { nivel: L.id, titulo: String(r.titulo || "História curta").slice(0, 60), linhas, perguntas, ai: true };
+    return { nivel: L.id, titulo: String(r.titulo || "História curta").slice(0, 60), linhas, perguntas, vozes, ai: true };
   }
 
   /* ---------- a sessão ---------- */
@@ -118,10 +121,9 @@ Responda só com JSON neste formato:
 
   function run(S) {
     let alive = true;
-    // Cada personagem fica com uma voz (a preferida para o primeiro); a voz do Claude lê o diálogo inteiro de uma vez.
-    const pref = PT.S.settings.vozIA, voices = [pref, ...PT.CLAUDE_VOICES.filter((v) => v !== pref)].filter(Boolean);
-    const who = [...new Set(S.linhas.map(([q]) => q))], voiceOf = (q) => voices[who.indexOf(q) % voices.length];
-    const play = (slow) => PT.speakLines(S.linhas.map(([q, fala]) => ({ text: fala, voice: voiceOf(q) })), { slow, claude: true });
+    // Cada personagem fala com a voz de mulher ou de homem escolhida nos Ajustes; a narração, com a voz geral.
+    const gOf = (q) => (S.vozes || {})[q];
+    const play = (slow) => PT.speakLines(S.linhas.map(([q, fala]) => ({ text: fala, g: gOf(q) })), { slow, claude: true });
     const stop = () => PT.hush();
     const score = { n: 0, ok: 0 };
     const items = [{ type: "listen" }, ...S.perguntas.map((q) => ({ type: "q", q })), { type: "text" }];
@@ -141,6 +143,7 @@ Responda só com JSON neste formato:
             h("div", {}, h("div", { class: "label" }, S.ai ? "Escrita agora pela IA" : "História do app"), h("h1", {}, S.titulo)),
             h("div", { class: "panel flash", style: "min-height:220px" }, again(),
               h("p", { class: "muted small", style: "max-width:36ch" }, "Ouça sem ler, quantas vezes quiser. O texto aparece no final, depois das perguntas.")),
+            Object.values(S.vozes || {}).includes("f") ? PT.voicePick() || "" : "",
             h("button", { class: "btn block", onclick: go }, `Responder às ${S.perguntas.length} perguntas`));
           return;
         }
@@ -149,7 +152,7 @@ Responda só com JSON neste formato:
           st.onEnter = go;
           body.append(
             h("div", {}, h("div", { class: "label" }, "O texto"), h("h1", {}, S.titulo)),
-            h("div", { class: "panel stack", style: "gap:10px" }, S.linhas.map(([quem, fala]) => h("div", { class: "gex" }, PT.speakBtn(fala, { voice: voiceOf(quem) }), h("span", {}, quem ? h("strong", {}, quem + ": ") : null, fala)))),
+            h("div", { class: "panel stack", style: "gap:10px" }, S.linhas.map(([quem, fala]) => h("div", { class: "gex" }, PT.speakBtn(fala, { g: gOf(quem) }), h("span", {}, quem ? h("strong", {}, quem + ": ") : null, fala)))),
             again(),
             h("button", { class: "btn block", onclick: go }, "Concluir"));
           return;

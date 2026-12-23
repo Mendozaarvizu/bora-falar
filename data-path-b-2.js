@@ -365,7 +365,7 @@
         s: [
           ["Ele disse que estava cansado.", "estava", ["estaba", "estive"], "O seu colega falou: Estou cansado."],
           ["Ela disse que ia chegar tarde.", "ia", ["iba", "foi"], "A sua irmã avisou: Vou chegar tarde."],
-          ["O prefeito anunciou que as obras acabariam em maio.", "acabariam", ["acabarían", "acabaram"], "Você conta o que o prefeito disse na TV."],
+          ["O prefeito anunciou que as obras acabariam em maio.", "acabariam", ["acabarían", "acabaram"], "O prefeito falou na TV: “As obras vão acabar em maio.”"],
           ["Segundo o jornal, houve uma greve.", "Segundo", ["Según", "Secundo"], "Você cita a fonte da notícia."]
         ]
       }

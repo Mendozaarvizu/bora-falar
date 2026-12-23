@@ -44,6 +44,21 @@
       .replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>")
       .replace(/\[\[(.+?)\]\]/g, (m, t) => `<button class="say" data-say="${t}">${ICON.speak}${t}</button>`);
   }
+  const plain = (s) => String(s || "").replace(/\*\*/g, "");
+  // Definição sem a resposta: troca a própria palavra por ___ ("embora seja tarde" → "___ seja tarde").
+  // Palavras muito curtas (há, já) só são trocadas dentro do negrito, para não estragar o resto do texto.
+  function hideWord(d, ...words) {
+    let out = String(d || "");
+    for (const w of new Set(words.filter(Boolean))) {
+      const src = w.trim().replace(/[?!.]+$/, "").replace(/[.*+?^${}()|[\]\\]/g, "\\$&")
+        .replace(/ de$/, " (?:de|da|do|das|dos)").replace(/ em$/, " (?:em|na|no|nas|nos)");
+      if (!src) continue;
+      const re = new RegExp(`(^|[^\\p{L}\\p{N}])${src}(?![\\p{L}\\p{N}])`, "giu");
+      const swap = (t) => t.replace(re, "$1___");
+      out = w.trim().length <= 2 ? out.replace(/\*\*.+?\*\*/g, swap) : swap(out);
+    }
+    return out;
+  }
   const shuffle = (a) => { const b = a.slice(); for (let i = b.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [b[i], b[j]] = [b[j], b[i]]; } return b; };
   const pick = (a) => a[Math.floor(Math.random() * a.length)];
   const stripAcc = (s) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "");
@@ -81,7 +96,7 @@
   // secundário (fechar, voltar, pular) aperta esse botão em vez de avançar.
   const keysOff = (e) => !!document.querySelector(".modal-back") || (e.key === "Enter" && !!(e.target.closest && e.target.closest(".icon-btn, .link, .btn.ghost")));
 
-  Object.assign(PT, { $, h, esc, md, ICON, shuffle, pick, stripAcc, norm, isAbbrev, dayKey, dayNum, keyOf, todayNum, dictCheck, keysOff });
+  Object.assign(PT, { $, h, esc, md, plain, hideWord, ICON, shuffle, pick, stripAcc, norm, isAbbrev, dayKey, dayNum, keyOf, todayNum, dictCheck, keysOff });
 
   /* ---------- estado ---------- */
   const KEY = "borafalar.v1";
@@ -226,7 +241,11 @@
       || br[0] || tts.voices[0] || null;
     // voz de Portugal, só para comparar no Laboratório de sons
     tts.voicePT = tts.voices.find((v) => /pt[-_]PT/i.test(v.lang)) || null;
+    // uma voz de mulher e uma de homem, para os personagens (os aparelhos só dizem o nome da voz)
+    const is = (g) => (v) => v && DEV[g].test(v.name), of = (g) => (is(g)(tts.voice) ? tts.voice : br.find(is(g)) || null);
+    tts.byG = { f: of("f"), m: of("m") };
   };
+  const DEV = { f: /Luciana|Google|Francisca|Thalita|Maria|Fernanda|Camila|Vit[oó]ria|Flo\b|Sandy|Shelley|Grandma/i, m: /Felipe|Ant[oô]nio|Daniel|Ricardo|Eddy|Reed|Rocko|Grandpa/i };
   // Fala com um pequeno atraso (ao abrir um exercício). Só existe uma fala marcada por vez,
   // e sair da tela (PT.hush) cancela a fala marcada e a que está tocando.
   let soon = 0;
@@ -240,6 +259,9 @@
     const cl = window.claude;
     if (cl && typeof cl.use === "function") cl.use("tts").then((t) => { cv.t = t || null; }, () => { /* sem a voz do Claude */ });
   };
+  // A voz de um personagem ("f" ou "m"). O Claude não informa qual das vozes dele é de mulher: a pessoa escolhe de
+  // ouvido (PT.voicePick ou Ajustes). "" quer dizer a voz do aparelho, que vale para as mulheres até a escolha.
+  PT.voiceFor = (g) => { const s = PT.S.settings; return !s.vozIA ? "" : g === "f" ? s.vozF || "" : g === "m" ? s.vozM || "buttery" : s.vozIA; };
   const claudeOk = () => !!(cv.t && !cv.denied && PT.S.settings.vozIA && Date.now() > cv.offUntil);
   let said = 0; // cada fala tem um número: uma fala nova, ou PT.hush, encerra a anterior
   const clean = (text) => String(text).replace(/\b(vc|tb|pq|bjs|td|hj|blz|msg|obg|abs)\b/gi, (m) => ABBR[m.toLowerCase()]).replace(/k{3,}/gi, "rá rá rá");
@@ -251,7 +273,7 @@
       if (!tts.ok) return resolve(false);
       try {
         const u = new SpeechSynthesisUtterance(clean(text));
-        const voice = opts.pt && tts.voicePT ? tts.voicePT : tts.voice;
+        const voice = opts.pt && tts.voicePT ? tts.voicePT : (opts.g && tts.byG && tts.byG[opts.g]) || tts.voice;
         u.lang = voice ? voice.lang : "pt-BR";
         if (voice) u.voice = voice;
         u.rate = (opts.slow ? 0.62 : 0.95) * (PT.S.settings.rate || 1);
@@ -283,7 +305,7 @@
       return at;
     } finally { clearTimeout(timer); off(); }
   }
-  // Várias linhas seguidas: [{ text, voice? }]. Resolve com true quando leu tudo.
+  // Várias linhas seguidas: [{ text, g? }], g = "f" ou "m" para a voz de um personagem. Resolve com true quando leu tudo.
   PT.speakLines = async function (lines, opts = {}) {
     clearTimeout(soon);
     const me = ++said, btn = opts.btn;
@@ -291,24 +313,49 @@
     stopDevice();
     if (btn) btn.classList.add("playing");
     try {
-      let from = 0;
-      if (opts.claude && claudeOk()) {
-        const r = await claudeSay(lines, opts, me);
-        if (typeof r === "boolean") return r;
-        from = r;
-      } else stopClaude();
-      for (let i = from; i < lines.length; i++) {
-        if (me !== said || !(await deviceSay(lines[i].text, opts))) return false;
-        if (i < lines.length - 1) await new Promise((r) => setTimeout(r, 280));
+      const L = lines.map((l) => ({ ...l, voice: l.voice || PT.voiceFor(l.g) }));
+      let claude = !!opts.claude, i = 0;
+      if (!claude || !claudeOk() || !L[0].voice) stopClaude();
+      while (i < L.length) {
+        if (me !== said) return false;
+        if (claude && L[i].voice && claudeOk()) {
+          // as linhas seguidas com voz do Claude vão juntas, numa leitura só
+          let end = i; while (end < L.length && L[end].voice) end++;
+          const r = await claudeSay(L.slice(i, end), opts, me);
+          if (r === false) return false;
+          if (r === true) i = end; else { i += r; claude = false; }
+          continue;
+        }
+        if (!(await deviceSay(L[i].text, { ...opts, g: L[i].g }))) return false;
+        i++;
+        if (i < L.length) await new Promise((r) => setTimeout(r, 280));
       }
       return me === said;
     } finally { if (btn) btn.classList.remove("playing"); }
   };
   // Uma frase (três palavras ou mais) usa a voz do Claude; uma palavra solta, a do aparelho, que responde na hora.
-  PT.speak = (text, opts = {}) => PT.speakLines([{ text, voice: opts.voice }], { ...opts, claude: !opts.pt && String(text).trim().split(/\s+/).length >= 3 });
+  PT.speak = (text, opts = {}) => PT.speakLines([{ text, voice: opts.voice, g: opts.g }], { ...opts, claude: !opts.pt && String(text).trim().split(/\s+/).length >= 3 });
+  // Pergunta uma vez só qual voz do Claude soa como mulher. null quando não precisa (já escolheu, ou não há voz do Claude).
+  PT.voicePick = function () {
+    const S = PT.S.settings;
+    if (!cv.t || cv.denied || !S.vozIA || S.vozF !== undefined) return null;
+    let cur = null;
+    const box = h("div", { class: "notice stack", style: "gap:10px" });
+    const use = h("button", { class: "btn sm", type: "button", hidden: true });
+    const end = (v, msg) => { S.vozF = v; PT.save(); PT.hush(); PT.put(box, h("p", { class: "small" }, msg + " Você pode mudar nos Ajustes.")); };
+    const btns = PT.CLAUDE_VOICES.map((v, i) => [v, i + 1]).filter(([v]) => v !== (S.vozM || "buttery")).map(([v, n]) => h("button", { class: "btn ghost sm", type: "button", onclick: (e) => {
+      cur = v; use.hidden = false; use.textContent = `Usar a Voz ${n}`;
+      PT.speakLines([{ text: "Oi! Eu sou a Ana. Tudo bem com você?", voice: v }], { claude: true, btn: e.currentTarget });
+    } }, `▶ Voz ${n}`));
+    use.onclick = () => end(cur, "Pronto! As personagens mulheres vão falar com essa voz.");
+    box.append(h("p", {}, h("b", {}, "Qual destas vozes é de mulher? "), "Ouça e escolha a voz das personagens."),
+      h("div", { class: "row", style: "gap:8px" }, btns), use,
+      h("button", { class: "link small", type: "button", onclick: () => end("", "Certo: elas vão usar a voz do aparelho.") }, "Nenhuma: usar a voz do aparelho"));
+    return box;
+  };
   PT.speakBtn = function (text, o = {}) {
     const b = h("button", { class: "speak" + (o.lg ? " lg" : ""), type: "button", "aria-label": o.slow ? "Ouvir devagar" : "Ouvir", html: o.slow ? ICON.slow : ICON.speak });
-    b.addEventListener("click", (e) => { e.stopPropagation(); PT.speak(typeof text === "function" ? text() : text, { slow: o.slow, voice: o.voice, btn: b }); });
+    b.addEventListener("click", (e) => { e.stopPropagation(); PT.speak(typeof text === "function" ? text() : text, { slow: o.slow, voice: o.voice, g: o.g, btn: b }); });
     return b;
   };
   document.addEventListener("click", (e) => {
@@ -515,7 +562,16 @@
       const ps = h("select", { id: "set-vozia" }, [...PT.CLAUDE_VOICES.map((v, i) => [v, `Claude · Voz ${i + 1}`]), ["", "A voz do aparelho"]].map(([v, l]) => h("option", { value: v, selected: (S.settings.vozIA || "") === v }, l)));
       ps.onchange = () => { S.settings.vozIA = ps.value; cv.denied = false; PT.save(); PT.speakLines([{ text: AMOSTRA }], { claude: true }); };
       phraseField = h("div", { class: "field" }, h("span", { class: "label" }, "Voz das frases, conversas e histórias"), h("div", { class: "row", style: "flex-wrap:nowrap" }, ps, listenBtn(true)),
-        h("span", { class: "small muted" }, "As palavras soltas usam a voz do aparelho. Se a voz do Claude chegar ao limite da hora, a do aparelho continua."));
+        h("span", { class: "small muted" }, "As palavras soltas usam a voz do aparelho. Se a voz do Claude chegar ao limite da hora, a do aparelho continua."),
+        ...[["f", "vozF", "Personagens mulheres"], ["m", "vozM", "Personagens homens"]].map(([g, key, label]) => {
+          const cs = h("select", { id: "set-" + key.toLowerCase() }, [...PT.CLAUDE_VOICES.map((v, i) => [v, `Claude · Voz ${i + 1}`]), ["", "A voz do aparelho"]].map(([v, l]) => h("option", { value: v, selected: v === (g === "m" ? S.settings.vozM || "buttery" : S.settings.vozF || "") }, l)));
+          const b = h("button", { class: "speak", type: "button", "aria-label": "Ouvir", html: ICON.speak });
+          if (g === "m") cs.lastChild.remove();
+          const play = () => PT.speakLines([{ text: AMOSTRA, g }], { claude: true, btn: b });
+          cs.onchange = () => { S.settings[key] = cs.value; PT.save(); play(); };
+          b.onclick = play;
+          return h("label", { class: "stack", style: "gap:4px" }, h("span", { class: "small" }, label), h("div", { class: "row", style: "flex-wrap:nowrap" }, cs, b));
+        }));
     }
     let voiceField;
     if (tts.voices.length) {

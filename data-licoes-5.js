@@ -160,7 +160,7 @@ PT.UNITS.push({
       v: [
         ["segunda-feira", "📅", "O primeiro dia de trabalho da semana, depois do domingo.", "Na segunda-feira eu volto ao trabalho."],
         ["sábado", "🛍️", "O dia depois da sexta. Muita gente não trabalha.", "No sábado a gente vai à feira."],
-        ["domingo", "🍖", "O último dia da semana: dia de almoço com a família.", "Domingo tem churrasco na casa da minha tia."],
+        ["domingo", "🍖", "O dia depois do sábado: dia de almoço com a família.", "Domingo tem churrasco na casa da minha tia."],
         ["mês", "🗓️", "Uma das doze partes do ano: janeiro, fevereiro...", "Esse mês eu tô sem dinheiro."],
         ["ano", "🎆", "Doze meses. Começa em primeiro de janeiro.", "Esse ano passou muito rápido!"],
         ["aniversário", "🎂", "O dia em que você nasceu, que se comemora todo ano.", "Quando é o seu aniversário?", "Em Portugal também se diz **fazer anos**: **Faço anos em março.**"],
@@ -230,7 +230,7 @@ PT.UNITS.push({
       s: [
         ["Quanto custa essa camiseta?", "custa", ["cuesta", "custo"], "Você quer saber o preço na loja."],
         ["Eu quero um vestido vermelho.", "vermelho", ["vermelha", "rojo"], "Você procura um vestido da cor do tomate."],
-        ["Ela comprou uma calça preta.", "preta", ["preto", "negra"], "A calça é da cor da noite."],
+        ["Ela comprou uma calça preta.", "preta", ["preto", "pretas"], "A calça é da cor da noite."],
         ["Posso experimentar esse tênis?", "experimentar", ["probar", "experimento"], "Você quer ver se o tênis fica bom no seu pé."]
       ]
     },
@@ -251,7 +251,7 @@ PT.UNITS.push({
         ["conta", "🧾", "O papel com o preço de tudo o que você comeu e bebeu.", "A conta, por favor."],
         ["prato feito", "🍛", "Um almoço simples e barato: arroz, feijão, carne e salada. Também se diz **PF**.", "Eu almoço um prato feito todo dia."],
         ["pra viagem", "🥡", "Para levar e comer em outro lugar.", "Dois pastéis pra viagem, por favor.", "Em Portugal: **para levar**."],
-        ["gelo", "🧊", "Água dura e muito fria, para bebidas.", "Um suco sem gelo, por favor."],
+        ["gelo", "🧊", "Água congelada, bem dura e fria, para pôr nas bebidas.", "Um suco sem gelo, por favor."],
         ["garrafa", "🍾", "Um recipiente de vidro ou plástico para bebidas.", "Uma garrafa de água, por favor."]
       ],
       s: [

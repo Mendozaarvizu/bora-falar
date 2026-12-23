@@ -69,7 +69,7 @@ PT.GRAM_QUIZ = {
     [0, "café → ___", "cafezinho", ["cafeinho", "cafito"]],
     [0, "pouco → ___", "pouquinho", ["poucinho", "pouquito"]],
     [0, "casa → ___", "casinha", ["casazinha", "casita"]],
-    [0, "flor → ___", "florzinha", ["florinha", "florcita"]],
+    [0, "flor → ___", "florzinha", ["florsinha", "florcita"]],
     [1, "A padaria fica ___ daqui. (bem perto)", "pertinho", ["pertozinho", "pertito"]],
     [1, "Eu acordei ___ hoje. (bem cedo)", "cedinho", ["cedozinho", "cedito"]]
   ],
@@ -102,7 +102,7 @@ PT.GRAM_QUIZ = {
     [0, "Nós ___ perto daqui. (morar)", "moramos", ["moram", "mora"]],
     [0, "Eles ___ a loja às nove. (abrir)", "abrem", ["abre", "abrimos"]],
     [0, "A gente ___ arroz e feijão. (comer)", "come", ["comemos", "comem"]],
-    [1, "Eu ___ bebo café.", "não", ["no", "nem"]],
+    [1, "Eu ___ bebo café.", "não", ["no", "sem"]],
     [2, "Eu ___ o jantar. (fazer)", "faço", ["fazo", "faz"]],
     [2, "Eu não ___. (saber)", "sei", ["sabo", "sabe"]],
     [2, "Eu sempre ___ a mesma coisa. (pedir)", "peço", ["pido", "pedo"]],
@@ -159,7 +159,7 @@ PT.GRAM_QUIZ = {
   perfeito: [
     [0, "Ontem eu ___ até tarde. (trabalhar)", "trabalhei", ["trabalhé", "trabalhou"]],
     [0, "Você já ___? (comer)", "comeu", ["comiu", "comi"]],
-    [0, "Eles ___ uma casa. (comprar)", "compraram", ["comprarão", "comprou"]],
+    [0, "Ano passado eles ___ uma casa. (comprar)", "compraram", ["comprarão", "comprou"]],
     [0, "Ela ___ a porta. (abrir)", "abriu", ["abreu", "abrió"]],
     [1, "Ontem eu ___ à praia. (ir)", "fui", ["foi", "ia"]],
     [1, "Como ___ a viagem? (ser)", "foi", ["fui", "fue"]],
@@ -179,10 +179,10 @@ PT.GRAM_QUIZ = {
   imperfeito: [
     [0, "Quando eu era criança, eu ___ na rua. (brincar)", "brincava", ["brincaba", "brinquei"]],
     [0, "A gente ___ na casa da vovó todo domingo. (comer)", "comia", ["comeu", "comiamos"]],
-    [0, "Eles ___ no interior. (morar)", "moravam", ["morava", "moraram"]],
+    [0, "Naquele tempo, eles ___ no interior. (morar)", "moravam", ["morava", "moraram"]],
     [1, "Antigamente eu ___ muito tímido. (ser)", "era", ["ia", "seria"]],
-    [1, "A gente ___ um cachorro. (ter)", "tinha", ["tenia", "teve"]],
-    [1, "Meus avós ___ todo Natal. (vir)", "vinham", ["vieram", "veniam"]],
+    [1, "Quando eu era criança, a gente ___ um cachorro. (ter)", "tinha", ["tenia", "teve"]],
+    [1, "Antigamente, meus avós ___ todo Natal. (vir)", "vinham", ["vieram", "veniam"]],
     [2, "Eu ___ dez anos quando me mudei.", "tinha", ["tive", "era"]],
     [2, "___ oito horas e fazia frio.", "Eram", ["Foram", "Era"]],
     [2, "Eu ___ um suco de laranja, por favor.", "queria", ["quis", "querei"]],
@@ -194,9 +194,9 @@ PT.GRAM_QUIZ = {
     [0, "Moro aqui ___ 2020.", "desde", ["há", "faz"]],
     [0, "Moro aqui ___ três anos.", "há", ["desde", "em"]],
     [0, "___ dois anos que eu estudo português.", "Faz", ["Fazem", "Desde"]],
-    [0, "Eu cheguei ___ dois dias.", "há", ["desde", "em"]],
+    [0, "Eu cheguei ___ dois dias.", "há", ["desde", "atrás"]],
     [1, "Você já almoçou? — ___ não.", "Ainda", ["Já", "Todavia"]],
-    [1, "Eu não fumo ___.", "mais", ["já", "ainda"]],
+    [1, "Eu parei de fumar: não fumo ___.", "mais", ["já", "ainda"]],
     [1, "Acabei ___ chegar em casa.", "de", ["a", "por"]],
     [1, "Ela ___ mora com os pais. (continua)", "ainda", ["já", "mais"]]
   ],
@@ -216,10 +216,10 @@ PT.GRAM_QUIZ = {
     [0, "O filme começa ___ oito.", "às", ["as", "nas"]],
     [0, "Eu trabalho ___ nove às seis.", "das", ["de", "desde as"]],
     [0, "A gente almoça ___ meio-dia.", "ao", ["à", "no"]],
-    [1, "Eu tenho aula ___ terças. (sempre)", "às", ["nas", "em"]],
+    [1, "Eu tenho aula ___ terças. (sempre)", "às", ["os", "em"]],
     [1, "A festa é ___ sábado.", "no", ["em", "o"]],
     [1, "Meu aniversário é ___ maio.", "em", ["no", "a"]],
-    [1, "Eu nasci ___ cinco de julho.", "no dia", ["em", "o"]]
+    [1, "Eu nasci ___ cinco de julho.", "no dia", ["na", "o"]]
   ],
   lugar: [
     [0, "As chaves estão ___ da bolsa.", "dentro", ["adentro", "em"]],
@@ -231,13 +231,13 @@ PT.GRAM_QUIZ = {
     [1, "Siga reto e vire ___ esquerda.", "à", ["a", "na"]]
   ],
   pedidos: [
-    [0, "Me ___ um cafezinho? (no balcão)", "vê", ["olha", "vende"]],
+    [0, "Me ___ um cafezinho? (no balcão)", "vê", ["olha", "vejo"]],
     [0, "Eu ___ um prato feito, por favor.", "queria", ["quis", "querei"]],
     [1, "Você ___ me ajudar?", "pode", ["podes", "posso"]],
     [1, "___ entrar? (eu)", "Posso", ["Pode", "Podo"]],
     [1, "___ pra falar mais devagar?", "Dá", ["Dão", "Faz"]],
     [2, "Eu ___ de marcar uma reunião. (formal)", "gostaria", ["gostarei", "gosto"]],
-    [2, "A senhora ___ repetir, por favor? (formal)", "poderia", ["puderia", "poderá"]]
+    [2, "A senhora ___ repetir, por favor? (formal)", "poderia", ["puderia", "poderias"]]
   ],
   imperativo: [
     [0, "___ pra sua mãe! (ligar, a um amigo)", "Liga", ["Ligas", "Ligar"]],
@@ -271,13 +271,13 @@ PT.GRAM_QUIZ = {
     [1, "Tô sem dinheiro, ___ vou ficar em casa.", "por isso", ["porque", "mas"]]
   ],
   porpara: [
-    [0, "O aluguel é dois mil reais ___ mês.", "por", ["para", "ao"]],
+    [0, "O aluguel é dois mil reais ___ mês.", "por", ["para", "em"]],
     [0, "Obrigado ___ convite!", "pelo", ["para o", "por o"]],
     [0, "Morei em Lisboa ___ dois anos.", "por", ["para", "desde"]],
     [1, "Uma passagem ___ Salvador, por favor.", "para", ["por", "em"]],
     [1, "Eu estudo português ___ viajar.", "para", ["por", "a"]],
     [1, "Paguei duzentos reais ___ passagem.", "pela", ["para a", "por a"]],
     [1, "Me manda ___ mensagem.", "por", ["para", "em"]],
-    [1, "Isso é ___ você.", "pra", ["por", "a"]]
+    [1, "Isso é ___ você. (um presente)", "pra", ["por", "a"]]
   ]
 };

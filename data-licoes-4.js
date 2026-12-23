@@ -153,7 +153,7 @@ PT.UNITS.push({
         "Para aceitar: **Tudo bem.** · **Relaxa.** · **Não foi nada.** · [[Deixa pra lá.]]",
         "**Foi mal** é bem informal, entre amigos. Com a sogra, prefira **Desculpa**!",
         "Depois de uma briga: **fazer as pazes** = voltar a ficar bem com alguém.",
-        "Para explicar: **Não foi por querer.** = Eu não queria fazer isso."
+        "Para explicar: **Foi sem querer.** = Eu não queria fazer isso."
       ],
       v: [
         ["desculpa", "😔", "O que você diz quando errou com alguém.", "Desculpa, eu esqueci o seu aniversário."],
@@ -214,10 +214,10 @@ PT.UNITS.push({
         "O máximo: **o mais...** · É **o melhor** restaurante da cidade!"
       ],
       v: [
-        ["melhor", "🥇", "Mais bom. O primeiro na comparação.", "O café do Brasil é o melhor!"],
-        ["pior", "👎", "Mais ruim. O contrário de melhor.", "Esse foi o pior dia da semana."],
-        ["maior", "🐘", "Mais grande.", "São Paulo é a maior cidade do Brasil."],
-        ["menor", "🐜", "Mais pequeno.", "Meu quarto é menor que o seu."],
+        ["melhor", "🥇", "De mais qualidade. Vem de **bom**. O primeiro na comparação.", "O café do Brasil é o melhor!"],
+        ["pior", "👎", "De menos qualidade. Vem de **ruim**. O contrário de melhor.", "Esse foi o pior dia da semana."],
+        ["maior", "🐘", "Que tem mais tamanho. Vem de **grande**.", "São Paulo é a maior cidade do Brasil."],
+        ["menor", "🐜", "Que tem menos tamanho. Vem de **pequeno**.", "Meu quarto é menor que o seu."],
         ["mais ... que", "➕", "Uma comparação: algo tem mais de uma qualidade.", "O Rio é mais quente que Curitiba."],
         ["menos ... que", "➖", "Uma comparação: algo tem menos de uma qualidade.", "O ônibus é menos caro que o táxi."],
         ["tão ... quanto", "🟰", "Uma comparação de igualdade.", "Ela é tão engraçada quanto o pai."],

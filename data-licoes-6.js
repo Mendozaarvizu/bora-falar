@@ -40,7 +40,7 @@ PT.UNITS.push({
         "**poder** → eu **pude**, você **pôde** · **querer** → eu **quis**, você **quis** · **dizer** → eu **disse**, você **disse** · **trazer** → eu **trouxe**, você **trouxe**",
         "**ver** → eu **vi**, você **viu** · **vir** → eu **vim**, você **veio** · **dar** → eu **dei**, você **deu** · **pôr** → eu **pus**, você **pôs** · **saber** → eu **soube** (= descobri)",
         "Cuidado: **ser** e **ir** são iguais no perfeito! [[Eu fui ao Rio. Foi incrível!]] (o primeiro **fui** é de **ir**, o **foi** é de **ser**)",
-        "Com **nós**, o fim é **-emos** ou **-imos**: **fizemos**, **tivemos**, **dissemos**, **trouxemos**, **viemos**."
+        "Com **nós**, o fim é quase sempre **-emos**: **fizemos**, **tivemos**, **dissemos**, **trouxemos**, **viemos**. Mas **ver** → **vimos** e **ser / ir** → **fomos**."
       ],
       pt: "Em Portugal as formas são as mesmas, mas na fala o **e** do fim quase some: **trouxe** e **disse** soam bem curtinhos.",
       v: [
@@ -201,7 +201,7 @@ PT.UNITS.push({
         ["imobiliária", "🏘️", "A empresa que aluga e vende casas e apartamentos.", "Liguei para a imobiliária para ver o apartamento."]
       ],
       s: [
-        ["Quanto é o aluguel?", "aluguel", ["alquiler", "aluguer"], "Você quer saber quanto vai pagar por mês pela casa."],
+        ["Quanto é o aluguel?", "aluguel", ["alquiler", "alugar"], "Você quer saber quanto vai pagar por mês pela casa."],
         ["São dois mil reais por mês.", "por", ["al", "para"], "A imobiliária diz o preço mensal."],
         ["O apartamento é mobiliado.", "mobiliado", ["amueblado", "mobília"], "O apartamento já tem cama, sofá e mesa."],
         ["Os vizinhos são simpáticos.", "vizinhos", ["vecinos", "vizinhas"], "As pessoas que moram perto de você são legais."]
@@ -229,7 +229,7 @@ PT.UNITS.push({
       ],
       s: [
         ["O chuveiro está quebrado.", "quebrado", ["roto", "quebrada"], "O chuveiro não funciona."],
-        ["A pia está entupida.", "entupida", ["entupido", "tapada"], "A água da pia não desce."],
+        ["A pia está entupida.", "entupida", ["entupido", "entupiu"], "A água da pia não desce."],
         ["Você poderia vir hoje?", "poderia", ["podría", "pudesse"], "Você pede com educação para o técnico vir logo."],
         ["Precisamos chamar um encanador.", "encanador", ["fontanero", "eletricista"], "Tem água saindo do cano da cozinha."]
       ]
@@ -291,7 +291,7 @@ PT.UNITS.push({
         ["Pode ser no Pix?", "no", ["en", "na"], "Você quer pagar com o celular."],
         ["Dá pra parcelar em três vezes?", "parcelar", ["parcela", "parcelo"], "A TV é cara e você não quer pagar tudo agora."],
         ["Preciso sacar dinheiro.", "sacar", ["sacou", "saque"], "Você vai ao caixa eletrônico."],
-        ["É em dez vezes sem juros.", "juros", ["intereses", "juro"], "Você paga o mesmo preço, só que dividido."]
+        ["É em dez vezes sem juros.", "juros", ["intereses", "interesses"], "Você paga o mesmo preço, só que dividido."]
       ]
     },
     {
@@ -404,7 +404,7 @@ PT.UNITS.push({
       s: [
         ["Coloque o leite na panela.", "panela", ["olla", "janela"], "Você vai esquentar o leite no fogo."],
         ["Leve o bolo ao forno.", "forno", ["horno", "fogão"], "O bolo precisa assar."],
-        ["Mexa sem parar.", "Mexa", ["Mezcla", "Mexendo"], "Na receita, você diz para não deixar o brigadeiro grudar."],
+        ["Mexa sem parar.", "Mexa", ["Mezcla", "Mexo"], "Na receita, você diz para não deixar o brigadeiro grudar."],
         ["Espere a água ferver.", "ferver", ["hervir", "fervir"], "A água precisa fazer bolhas antes do macarrão."]
       ]
     },
@@ -413,7 +413,7 @@ PT.UNITS.push({
       ex: [
         "Para marcar: [[Eu queria marcar uma consulta.]] · **Tem horário pra amanhã?** · **É pelo plano ou particular?**",
         "No médico: **O que você está sentindo?** · **Desde quando?** → **Há três dias.** · **Desde ontem.**",
-        "Sintomas: **Tô com tosse.** · **Tô tonto.** · **Tô enjoado.** · **Tenho alergia a camarão.** Cuidado: **tonto** é quem está com a cabeça girando, não quem é bobo!",
+        "Sintomas: **Tô com tosse.** · **Tô tonto.** · **Tô enjoado.** · **Tenho alergia a camarão.** Cuidado: no médico, **tonto** é quem está com a cabeça girando, não quem é bobo!",
         "O médico passa uma **receita** (o papel com os remédios) e às vezes pede um **exame**: **exame de sangue**.",
         "Numa emergência, vá ao **pronto-socorro**. O **SUS** é o sistema público de saúde do Brasil, gratuito para todos."
       ],
@@ -578,8 +578,8 @@ PT.UNITS.push({
       s: [
         ["Segue o currículo em anexo.", "anexo", ["adjunto", "anexado"], "Você manda um arquivo junto com o e-mail."],
         ["Fico no aguardo da sua resposta.", "aguardo", ["espera", "aguardar"], "Você termina um e-mail esperando uma resposta."],
-        ["Infelizmente não vou poder ir.", "Infelizmente", ["Desafortunadamente", "Felizmente"], "Você recusa um convite com educação."],
-        ["Atenciosamente, Marta.", "Atenciosamente", ["Atentamente", "Atenciosa"], "Você termina um e-mail formal para um cliente."]
+        ["Infelizmente não vou poder ir.", "Infelizmente", ["Infeliz", "Felizmente"], "Você recusa um convite com educação."],
+        ["Atenciosamente, Marta.", "Atenciosamente", ["Atenção", "Atenciosa"], "Você termina um e-mail formal para um cliente."]
       ]
     },
     {

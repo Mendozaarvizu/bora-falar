@@ -155,7 +155,7 @@ PT.TRACKS.push({
         pt: "Em Portugal o correio são **os CTT**, e o CEP é o **código postal**.",
         v: [
           ["correio", "📮", "O serviço que leva cartas e pacotes. A empresa no Brasil: **os Correios**.", "Vou ao correio mandar um presente."],
-          ["selo", "🏷️", "O papelzinho que você cola na carta para pagar o envio.", "Quantos selos eu preciso?"],
+          ["selo", "🏷️", "O papelzinho que você cola na carta para pagar o envio.", "De quantos selos eu preciso?"],
           ["envelope", "✉️", "O papel dobrado onde você põe a carta.", "Escreva o endereço no envelope."],
           ["carta registrada", "📨", "Uma carta com comprovante, mais segura.", "Mandei os documentos por carta registrada."],
           ["aviso de recebimento", "🧾", "Um papel que prova que a pessoa recebeu a carta. Sigla: **AR**.", "Quero com aviso de recebimento, por favor."],
@@ -199,7 +199,7 @@ PT.TRACKS.push({
       {
         id: "b2d", t: "Embora seja difícil", e: "🧩",
         ex: [
-          "Algumas palavras pedem o **presente do subjuntivo**: **embora** (= mesmo que), **antes que**, **para que**, **até que**.",
+          "Algumas palavras pedem o **presente do subjuntivo**: **embora** (= ainda que), **antes que**, **para que**, **até que**.",
           "Como formar: presente com **eu**, tire o **-o** e troque a vogal: **-ar** → **-e**: fal**o** → **fale** · **-er / -ir** → **-a**: com**o** → **coma**, **tenho** → **tenha**, **faço** → **faça**.",
           "Irregulares importantes: **ser** → **seja** · **estar** → **esteja** · **ir** → **vá** · **saber** → **saiba** · **querer** → **queira** · **dar** → **dê**.",
           "[[Embora seja caro, eu gosto desse restaurante.]] · **Vou sair antes que comece a chover.** · **Falo devagar para que você entenda.** · **Espere aqui até que eu volte.**",
@@ -207,7 +207,7 @@ PT.TRACKS.push({
         ],
         pt: "Em Portugal é igual. Só cuidado: **embora** também aparece em **ir embora** (= sair), nos dois países: **Já vou embora!**",
         v: [
-          ["embora", "🤷", "Com subjuntivo: **mesmo que**, apesar de: **embora seja tarde**.", "Embora esteja cansado, vou à festa."],
+          ["embora", "🤷", "Com subjuntivo: **ainda que**, apesar de: **embora seja tarde**.", "Embora esteja cansado, vou à festa."],
           ["antes que", "⏰", "Antes do momento em que: **antes que feche**.", "Vamos antes que comece a chover."],
           ["para que", "🎯", "Com o objetivo de: **para que você entenda**.", "Falo devagar para que você entenda."],
           ["até que", "🏁", "Até o momento em que: **até que ele chegue**.", "Espere aqui até que eu volte."],
@@ -288,7 +288,7 @@ PT.TRACKS.push({
         ex: [
           "Para começar: [[Bom dia a todos e sejam bem-vindos.]] · **Meu nome é... e sou gerente de...** · **Vim falar sobre...**",
           "Para dar o contexto: **Como vocês sabem,...** Para mostrar o plano: **Em primeiro lugar, vou falar sobre... Depois... Finalmente...**",
-          "Durante a fala, envolva o público: **Estão me acompanhando?** · **Prestem atenção neste número.** · **O que vocês acham?**",
+          "Durante a fala, envolva o público: **Estão me acompanhando?** · **Prestem atenção neste número.** · **O que vocês acham?** Cuidado, portunhol: **prestar** não é **emprestar**.",
           "Para pedir um esclarecimento com educação: **Não sei se entendi bem.** · **Poderia repetir o segundo ponto?** · **Não vejo como isso seria possível.**"
         ],
         pt: "Em Portugal se diz **ecrã** em vez de tela, e **projetor** igual.",
@@ -299,7 +299,7 @@ PT.TRACKS.push({
           ["como vocês sabem", "💡", "Para falar de algo que o público já conhece.", "Como vocês sabem, o mercado mudou."],
           ["gráfico", "📈", "Um desenho que mostra números de forma visual.", "Este gráfico mostra as vendas."],
           ["projetor", "📽️", "O aparelho que mostra os slides na parede ou na tela.", "O projetor não está funcionando."],
-          ["prestar atenção", "👀", "Ouvir ou olhar com cuidado.", "Prestem atenção neste ponto.", "Cuidado, portunhol: em português, **prestar** não é **emprestar**."],
+          ["prestar atenção", "👀", "Ouvir ou olhar com cuidado.", "Prestem atenção neste ponto."],
           ["convencer", "🗣️", "Fazer alguém acreditar numa ideia ou aceitar uma ideia.", "Ela convenceu a diretoria."]
         ],
         s: [

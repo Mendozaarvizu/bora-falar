@@ -18,7 +18,7 @@ PT.UNITS.push({
       v: [
         ["arroz", "🍚", "Um grão branco que vai em quase todo almoço no Brasil.", "Arroz e feijão todo dia!"],
         ["feijão", "🫘", "Um grão preto ou marrom, cozido com caldo.", "O feijão da minha avó é o melhor."],
-        ["farofa", "🥣", "Farinha de mandioca frita na manteiga. Vai bem com churrasco.", "Me passa a farofa?"],
+        ["farofa", "🥣", "Farinha de mandioca torrada na manteiga. Vai bem com churrasco.", "Me passa a farofa?"],
         ["pão de queijo", "🧀", "Um pãozinho redondo feito com queijo, típico de Minas Gerais.", "Um cafezinho com pão de queijo, por favor."],
         ["cafezinho", "☕", "Um café pequeno e forte. Os brasileiros oferecem para as visitas.", "Aceita um cafezinho?"],
         ["suco", "🧃", "Uma bebida feita de fruta.", "Tem suco de maracujá na geladeira.", "Em Portugal: **sumo**."],
@@ -101,7 +101,7 @@ PT.UNITS.push({
       ],
       pt: "Em Portugal, o violão se chama **viola** ou **guitarra clássica**.",
       v: [
-        ["samba", "🥁", "Música e dança do Rio de Janeiro, com muito tambor. A alma do Carnaval.", "No Carnaval, todo mundo samba."],
+        ["samba", "🥁", "Música e dança do Rio de Janeiro, com muito tambor. A alma do Carnaval.", "No Carnaval, todo mundo dança samba."],
         ["violão", "🎸", "Instrumento de seis cordas, muito usado na bossa nova.", "Meu pai toca violão nas festas.", "Em Portugal: **viola**."],
         ["cantor", "🎤", "Uma pessoa que canta como profissão.", "Qual é o seu cantor favorito?"],
         ["letra", "📝", "As palavras de uma música.", "Você sabe a letra dessa música?"],
@@ -198,7 +198,7 @@ PT.UNITS.push({
         ["Ontem eu fui à praia.", "fui", ["foi", "fue"], "Você conta o que fez ontem."],
         ["Ele fez um churrasco no sábado.", "fez", ["fiz", "hizo"], "Você conta o que seu cunhado fez."],
         ["A gente comeu pizza ontem.", "comeu", ["comemos", "comió"], "Você e seus amigos jantaram fora."],
-        ["Você saiu com seus amigos?", "saiu", ["sai", "salió"], "Você pergunta sobre o sábado de alguém."]
+        ["Você saiu com seus amigos?", "saiu", ["sai", "salió"], "É segunda-feira e você pergunta sobre o sábado de alguém."]
       ]
     },
     {

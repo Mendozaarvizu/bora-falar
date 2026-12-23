@@ -50,7 +50,7 @@ PT.UNITS.push({
         ["sogra", "🙋‍♀️", "A mãe do seu marido, da sua esposa ou do seu namorado.", "A minha sogra cozinha muito bem."],
         ["cunhado", "🙋‍♂️", "O irmão do seu marido ou da sua esposa. Ou o marido da sua irmã.", "O cunhado dela torce pro Flamengo."],
         ["neto", "🧒", "O filho do seu filho ou da sua filha.", "A vovó tem cinco netos."],
-        ["filha", "👶", "A menina que é de um pai e de uma mãe.", "A filha deles faz aniversário hoje."],
+        ["filha", "👶", "Uma menina ou mulher, para o pai e a mãe dela.", "A filha deles faz aniversário hoje."],
         ["parentes", "🎄", "Todas as pessoas da sua família: tios, primos, avós...", "No Natal, todos os parentes vêm aqui."]
       ],
       s: [
@@ -78,7 +78,7 @@ PT.UNITS.push({
         ["chato", "🙄", "Uma pessoa que incomoda, que não é divertida.", "Não seja chato, vem com a gente!"],
         ["carinhoso", "🤗", "Uma pessoa que abraça e mostra amor.", "Ele é muito carinhoso com os filhos."],
         ["cansado", "😴", "Quando você precisa dormir ou descansar.", "Tô cansado, trabalhei muito hoje."],
-        ["bravo", "😠", "Com raiva de alguém. Não feliz com o que aconteceu.", "A mãe ficou brava com a gente.", "Em Portugal: **zangado**."]
+        ["bravo", "😠", "Com raiva de alguém ou de alguma coisa.", "A mãe ficou brava com a gente.", "Em Portugal: **zangado**."]
       ],
       s: [
         ["Ela é muito engraçada.", "é", ["está", "tá"], "Você descreve a personalidade da sua prima."],
@@ -116,7 +116,7 @@ PT.UNITS.push({
       s: [
         ["E aí, tudo certo?", "certo", ["cierto", "certa"], "Você encontra um amigo na rua."],
         ["Valeu pela ajuda!", "Valeu", ["Falou", "Beleza"], "Seu amigo te ajudou com a mudança."],
-        ["Falou, até amanhã!", "Falou", ["Valeu", "E aí"], "Você vai embora da festa."],
+        ["Falou, até amanhã!", "Falou", ["Fala", "E aí"], "Você vai embora da festa."],
         ["Tô com saudade de você.", "saudade", ["falta", "sozinho"], "Faz um ano que você não vê sua amiga."]
       ]
     },

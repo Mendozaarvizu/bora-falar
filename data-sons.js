@@ -28,7 +28,7 @@ PT.VOWELS = [
   { s: "ɛ", n: "é aberto", x: 184, y: 150, tongue: "meio baixa · na frente", lips: "abertos",
     ex: [["café", "kaˈfɛ"], ["pé", "ˈpɛ"], ["ela", "ˈɛlɐ"]],
     how: "Abra mais a boca, como num sorriso grande. A língua desce um pouco.",
-    note: "Escrito **é** ou **e**. O acento agudo (´) sempre marca uma vogal aberta." },
+    note: "Escrito **é** ou **e**. O acento agudo (**é**) marca o som aberto. Só no final **-ém**, como em também, o som é nasal." },
   { s: "a", n: "a aberto", x: 262, y: 198, tongue: "baixa · no centro", lips: "bem abertos",
     ex: [["pá", "ˈpa"], ["gato", "ˈgatu"], ["lá", "ˈla"]],
     how: "Abra bem a boca, como no médico. A língua fica baixa e relaxada.",
@@ -167,7 +167,7 @@ PT.BRPT = [
   ["B, D, G entre vogais", "cada", "ˈkadɐ", "ˈkaðɐ", "Em Portugal ficam suaves, sem fechar totalmente: [β], [ð], [ɣ]."],
   ["EI", "peixe", "ˈpejʃi", "ˈpɐjʃɨ", "Em Lisboa, **ei** soa [ɐj]. No Brasil, [ej], e às vezes só [e]: [ˈpeʃi]."],
   ["EM nasal", "bem", "ˈbẽj̃", "ˈbɐ̃j̃", "Em Portugal, **-em** soa como em **mãe**."],
-  ["Vogal extra", "advogado", "adʒivoˈgadu", "ɐðvuˈɣaðu", "O Brasil coloca um [i] entre consoantes que ficam juntas: pneu [piˈnew]."],
+  ["Vogal extra", "advogado", "adʒivoˈgadu", "ɐdvuˈɣaðu", "O Brasil coloca um [i] entre consoantes que ficam juntas: pneu [piˈnew]."],
   ["NH", "banho", "ˈbɐ̃ȷ̃u", "ˈbɐɲu", "No Brasil, o **nh** muitas vezes é um [j] nasal, sem a língua encostar."]
 ];
 

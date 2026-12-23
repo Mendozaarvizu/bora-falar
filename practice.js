@@ -1,7 +1,7 @@
 /* Cartões (revisão espaçada) e treino de escuta */
 (function () {
   const PT = window.PT;
-  const { h, md, shuffle, pick, norm, stripAcc, ICON } = PT;
+  const { h, md, plain, hideWord, shuffle, pick, norm, stripAcc, ICON } = PT;
   const DAY = 864e5, NEW_PER_DAY = 30, KNOWN_DAYS = 60;
   const sod = () => { const d = new Date(); d.setHours(0, 0, 0, 0); return d.getTime(); };
 
@@ -163,7 +163,7 @@
         // a definição aparece junto; depois que você já sabe (intervalo de 4 dias ou mais), fica atrás de um toque.
         const pFront = () => {
           const cz = cloze(v), mature = ((PT.S.cards[id] || {}).iv || 0) >= 4;
-          const def = h("p", { style: "font-size:1.1rem;max-width:34ch" }, v.d);
+          const def = h("p", { style: "font-size:1.1rem;max-width:34ch", html: md(hideWord(v.d, v.w)) });
           const showDef = h("button", { class: "link small", type: "button" }, "Mostrar a definição");
           showDef.onclick = () => showDef.replaceWith(def);
           return [h("div", { class: "label" }, cz ? "Qual é a palavra que falta?" : "Qual é a palavra?"), h("div", { class: "big-emoji" }, v.e),
@@ -182,7 +182,7 @@
           PT.put(card, 
             h("div", { class: "big-emoji" }, v.e),
             h("div", { class: "row", style: "justify-content:center" }, h("div", { class: "word-hero" }, v.w), PT.speakBtn(v.w)),
-            h("p", { style: "font-size:1.05rem;max-width:34ch" }, v.d),
+            h("p", { style: "font-size:1.05rem;max-width:34ch", html: md(v.d) }),
             v.x ? h("div", { class: "vocab-card" }, h("div", { class: "exm" }, PT.speakBtn(v.x), h("span", {}, v.x))) : null,
             v.pt && PT.S.settings.ptNotes ? h("div", { class: "pt-note", html: "🇵🇹 " + md(v.pt) }) : null);
           if (dir === "p" && !PT.isAbbrev(v.w)) PT.speak(v.w);
@@ -258,7 +258,7 @@
           h("span", { class: "stack", style: "gap:0;flex:1;min-width:0" }, h("h3", {}, g), h("small", { class: "muted" }, `${ks.length} ${ks.length === 1 ? "palavra" : "palavras"}`)),
           h("span", { class: "dots", "aria-hidden": "true" }, ks.map((k) => h("i", { class: "s" + PT.srs.strength(k) }))),
           h("span", { class: "chev", "aria-hidden": "true", html: ICON.chev })),
-        h("div", { class: "words" }, ks.map((k) => h("button", { class: "wchip s" + PT.srs.strength(k), type: "button", "data-say": m[k].w, title: m[k].d }, h("i"), h("span", {}, m[k].e), m[k].w)))))) : null,
+        h("div", { class: "words" }, ks.map((k) => h("button", { class: "wchip s" + PT.srs.strength(k), type: "button", "data-say": m[k].w, title: plain(m[k].d) }, h("i"), h("span", {}, m[k].e), m[k].w)))))) : null,
       keys.length ? h("p", { class: "small muted" }, "● amarelo: aprendendo · ● verde claro: firme · ● verde: dominada. Toque numa lição para ver as palavras e numa palavra para ouvir.") : null
     ));
   };

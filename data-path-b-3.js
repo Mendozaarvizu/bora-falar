@@ -402,84 +402,84 @@
     {
       id: "bz-c1", unit: "bz6", e: "🩹", t: "Uma queda na rua",
       d: "Você está atrasado para uma reunião importante, escorrega na rua e bate a cabeça. Sangra um pouco, mas você acha que não é grave: quer passar numa farmácia e ir para o escritório. Uma pessoa que viu tudo vem falar com você.",
-      who: "Márcia",
+      who: "Márcia", g: "f",
       role: "Você é Márcia, 45 anos, enfermeira, que estava passando na rua e viu o aluno escorregar e bater a cabeça no chão. A cabeça está sangrando bastante, e você sabe que machucados na cabeça podem ser graves. Faça perguntas (está tonto? dói? enxerga bem?), ofereça ajuda e tente convencer o aluno a ir ao pronto-socorro ou a chamar o SAMU, em vez de ir trabalhar.",
       open: "Nossa, que tombo! Tá tudo bem? Espera, não levanta ainda... deixa eu ver essa cabeça. Tá sangrando!"
     },
     {
       id: "bz-c2", unit: "bz6", e: "💡", t: "O eletricista quer mudar o horário",
       d: "Sábado. Você tem que ir ao correio, ao mecânico e à lavanderia, e o mecânico e o correio fecham ao meio-dia. O eletricista vem à uma da tarde, e o conserto vai demorar pelo menos duas horas. São quinze para as dez, você está saindo de casa e o celular toca.",
-      who: "Seu Valdir",
+      who: "Seu Valdir", g: "m",
       role: "Você é Seu Valdir, 50 anos, eletricista, simpático e falante. Você marcou um conserto complicado de duas horas na casa do aluno à uma da tarde, mas surgiu outro serviço à tarde, e agora você quer adiantar a visita para as dez e meia da manhã. São quinze para as dez. Peça o favor com educação e negocie com o aluno, que tem tarefas na rua antes do meio-dia.",
       open: "Alô, bom dia! Aqui é o Valdir, o eletricista. Tudo bem? Olha, queria te pedir um favor..."
     },
     {
       id: "bz-c3", unit: "bz6", e: "📊", t: "A sala de reuniões",
       d: "Você é supervisor de marketing e faz uma apresentação hoje às dez. Está nervoso, mas bem preparado: reservou a melhor sala de reuniões, com o computador, o microfone, a tela grande e os slides prontos. As outras duas salas do escritório são pequenas e não têm tela grande. O seu celular toca.",
-      who: "Roberto, do RH",
+      who: "Roberto, do RH", g: "m",
       role: "Você é Roberto, diretor de RH da empresa do aluno. Você tem que fazer uma reunião urgente, de última hora, hoje às dez, e precisa da sala grande por causa da tela. Mas o aluno reservou essa sala para uma apresentação. Ligue, explique a situação e peça a sala com muita educação (use poderia, seria possível, gostaria). Procurem juntos uma solução.",
       open: "Oi, bom dia! Aqui é o Roberto, do RH. Desculpa incomodar... você teria um minutinho?"
     },
     {
       id: "bz-c4", unit: "bz6", e: "🎂", t: "O aniversário do vovô",
       d: "Você está organizando um almoço de família para o aniversário do seu avô e já falou com quase todo mundo. A melhor data é sábado, dia doze, ao meio-dia. Na semana seguinte você viaja a negócios e só volta no sábado, dia dezenove, às cinco da tarde. Ligue para o seu irmão para ver se ele pode no dia doze.",
-      who: "Duda, seu irmão",
+      who: "Duda, seu irmão", g: "m",
       role: "Você é Duda, o irmão mais novo do aluno. Você trabalhou muito este mês e está muito cansado. Do dia onze ao dia treze você vai esquiar em Bariloche, na Argentina, com os amigos: uma viagem que levou meses para planejar e que você não quer cancelar. O aluno vai ligar sobre o aniversário do avô. Explique a sua situação e tente achar outra data.",
       open: "Alô? Oi! Que surpresa! Tudo bem por aí?"
     },
     {
       id: "bz-c5", unit: "bz6", e: "✈️", t: "Mudar a data da viagem",
       d: "Você reservou uma viagem à Europa com a sua família, do dia primeiro ao dia quinze do mês que vem, numa oferta especial do site Superviagens. Por causa de uma reunião de trabalho, você precisa voltar um dia antes. Ligue para o atendimento ao cliente.",
-      who: "Patrícia, da Superviagens",
+      who: "Patrícia, da Superviagens", g: "f",
       role: "Você é Patrícia, atendente do site de viagens Superviagens. Na semana passada houve uma promoção de duas semanas na Europa para o mês que vem: do dia primeiro ao quinze, ou do dezesseis ao trinta e um, pelo mesmo preço. Normalmente não é possível alterar uma reserva depois de feita. Seja educada e profissional, explique as regras e procure uma solução (uma taxa, outro voo, trocar de período).",
       open: "Superviagens, boa tarde! Meu nome é Patrícia. Em que posso ser útil?"
     },
     {
       id: "bz-c6", unit: "bz6", e: "💬", t: "Agora é a sua vez! (1)",
       d: "Um bate-papo de revisão dos capítulos 1 a 5: acidentes, favores e tarefas, apresentações, família e férias. A professora pergunta, e você conta as suas experiências.",
-      who: "Professora Clara",
+      who: "Professora Clara", g: "f",
       role: "Você é Clara, professora de português, simpática e paciente. Faça uma conversa de revisão com estes temas, um de cada vez: um acidente que o aluno teve ou viu (ambulância? gesso? muletas? quanto tempo para se recuperar?), favores e tarefas do dia a dia, a última apresentação que ele fez ou viu, a família dele (família grande? filho único? reuniões de família?) e as últimas férias ou as férias dos sonhos. Faça UMA pergunta por vez e reaja ao que ele conta antes de mudar de tema.",
       open: "Oi! Hoje é dia de revisão. Vamos começar: você já teve algum acidente? O que aconteceu?"
     },
     {
       id: "bz-c7", unit: "bz12", e: "☕", t: "Café da manhã ou jantar?",
       d: "Hoje é terça, dia três de julho. Você quer ver uma amiga antes das suas férias, que vão do dia quinze ao dia vinte e nove. Você trabalha das nove às seis, mas está livre no café da manhã e no jantar. Durante a semana, você não gosta de se deitar depois das dez da noite (no fim de semana, depois das onze). Ligue e convide.",
-      who: "Júlia",
+      who: "Júlia", g: "f",
       role: "Você é Júlia, amiga do aluno. Você trabalha das nove às cinco e está livre para café da manhã ou jantar, mas a sua agenda deste mês está cheia: invente compromissos em vários dias (academia, aula de inglês, aniversário da sua mãe, uma viagem a trabalho). O aluno vai ligar para convidar você. Atenda e tente achar um dia que dê para os dois.",
       open: "Alô? Oi! Quanto tempo! Tudo bem com você?"
     },
     {
       id: "bz-c8", unit: "bz12", e: "🔥", t: "Incêndio perto do escritório",
       d: "São sete da manhã. Você acabou de ouvir no rádio que há um incêndio grande no prédio ao lado do seu escritório: as ruas estão fechadas, há muitos bombeiros, e a polícia não vai deixar ninguém passar o dia todo. Você tem uma reunião às dez no escritório e precisa adiá-la para amanhã às nove. Ligue para o seu colega.",
-      who: "Marcos",
+      who: "Marcos", g: "m",
       role: "Você é Marcos, colega de trabalho do aluno. São sete da manhã, você acabou de tomar banho e ainda não sabe de nada. Vocês têm uma reunião às dez no escritório. O aluno vai ligar: reaja à notícia com surpresa, faça perguntas (o que o jornalista disse? houve vítimas? as ruas estão fechadas?) e combinem a nova data.",
       open: "Alô? Bom dia... Nossa, que cedo! Aconteceu alguma coisa?"
     },
     {
       id: "bz-c9", unit: "bz12", e: "♻️", t: "Reciclagem no escritório",
       d: "Você coordena uma equipe numa empresa pequena. Na semana passada, a equipe pediu ao gerente duas despesas: trocar a empresa de limpeza (ela não recicla nada e usa produtos químicos que dão dor de cabeça; custa vinte e cinco reais a mais por mês) e comprar latas de lixo para reciclar o papel (setenta reais). O telefone toca: é o gerente.",
-      who: "Seu Augusto, o gerente",
+      who: "Seu Augusto, o gerente", g: "m",
       role: "Você é Augusto, gerente de uma empresa pequena. Na semana passada, a equipe do aluno pediu: (1) trocar a empresa de limpeza, que não recicla e usa produtos químicos perigosos, por vinte e cinco reais a mais por mês; (2) comprar latas de lixo para a coleta seletiva, por setenta reais. Você gosta da ideia da reciclagem, mas acha que esses gastos não se justificam agora, por causa da situação econômica da empresa. Ligue e explique. O aluno vai tentar convencer você; mude de ideia só se os argumentos forem bons. Use apesar de, graças a e embora quando fizer sentido.",
       open: "Oi, aqui é o Augusto. Tudo bem? Recebi a mensagem da sua equipe sobre a limpeza e as latas de lixo. Podemos conversar?"
     },
     {
       id: "bz-c10", unit: "bz12", e: "🖨️", t: "Impressoras danificadas",
       d: "Chegaram três computadores e três impressoras novas no seu escritório, com duas semanas de atraso, e isso causou muitos problemas. Você é o responsável pelos equipamentos e, ao abrir as caixas, viu que duas impressoras chegaram danificadas. O seu chefe está muito chateado. Ligue para o suporte ao cliente para reclamar.",
-      who: "Fernanda, do suporte",
+      who: "Fernanda, do suporte", g: "f",
       role: "Você é Fernanda, do suporte ao cliente de uma empresa de computadores. Nas últimas semanas, o sistema de envio pelos correios não funcionou bem e muitas encomendas chegaram atrasadas; o problema acabou de ser resolvido. Os clientes estão reclamando. Seja paciente e profissional: peça desculpas, peça o número do pedido e ofereça soluções (trocar as impressoras, a empresa pagar o frete, um desconto).",
       open: "Suporte ao cliente, bom dia! Aqui é a Fernanda. Em que posso ser útil?"
     },
     {
       id: "bz-c11", unit: "bz12", e: "🎬", t: "Que filme vamos ver?",
       d: "Você combinou de ir ao cinema com um amigo e agora vocês têm que escolher o filme. Hoje passam quatro: um de ação, um romântico, um policial e um drama. Você não gosta de comédias românticas, já viu o drama e ouviu dizer que o policial não é muito bom. O seu amigo acabou de chegar.",
-      who: "Bruno",
+      who: "Bruno", g: "m",
       role: "Você é Bruno, amigo do aluno. Vocês combinaram de ir ao cinema. Estão passando quatro filmes: um de ação, um romântico, um policial e um drama. Você não gosta de filmes de ação, já viu o drama e ouviu dizer que o policial é ótimo. Discutam até escolher um filme (dê opiniões: achei, ouvi dizer, as críticas dizem). Pergunte também sobre a sessão e se o aluno prefere dublado ou legendado.",
       open: "E aí! Desculpa o atraso. E então, qual filme a gente vai ver?"
     },
     {
       id: "bz-c12", unit: "bz12", e: "💬", t: "Agora é a sua vez! (2)",
       d: "Um bate-papo de revisão dos capítulos 7 a 11: convites e festas, notícias, meio ambiente, produtos e atendimento, TV e cinema.",
-      who: "Professora Clara",
+      who: "Professora Clara", g: "f",
       role: "Você é Clara, professora de português, simpática e paciente. Faça uma conversa de revisão com estes temas, um de cada vez: o último convite que o aluno recebeu (formal ou informal? o que vestiu?), uma notícia importante das últimas semanas (onde ficou sabendo?), o meio ambiente na região dele (poluição? reciclagem? energia?), um produto que comprou (bom ou ruim? já teve que reclamar?) e o último filme ou programa de TV que viu (gostou? dublado ou legendado?). Faça UMA pergunta por vez e reaja ao que ele conta antes de mudar de tema.",
       open: "Oi de novo! Vamos revisar? Me conta: qual foi o último convite que você recebeu? Era uma festa formal?"
     }

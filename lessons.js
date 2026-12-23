@@ -1,7 +1,7 @@
 /* Trilha e lições */
 (function () {
   const PT = window.PT;
-  const { h, md, shuffle, pick, norm, stripAcc, ICON } = PT;
+  const { h, md, plain, hideWord, shuffle, pick, norm, stripAcc, ICON } = PT;
 
   /* ---------- trilha ---------- */
   // Quais níveis ficam abertos é uma conveniência deste navegador; sem escolha salva, abre o nível atual.
@@ -230,20 +230,20 @@
       const ol = optionList(opts.map((o) => o.w), api);
       return {
         el: h("div", { class: "stack" }, h("div", { class: "prompt" }, "Qual é a palavra?"),
-          h("div", { class: "big-emoji", "aria-hidden": "true" }, it.v.e), h("p", { style: "text-align:center;font-size:1.1rem" }, it.v.d), ol.el),
+          h("div", { class: "big-emoji", "aria-hidden": "true" }, it.v.e), h("p", { style: "text-align:center;font-size:1.1rem", html: md(hideWord(it.v.d, it.v.w)) }), ol.el),
         choose: ol.choose,
-        check() { const right = opts.indexOf(it.v); ol.mark(right); return { ok: ol.sel === right, correct: it.v.w, say: it.v.w, given: (opts[ol.sel] || {}).w, q: `Qual é a palavra? ${it.v.d}` }; }
+        check() { const right = opts.indexOf(it.v); ol.mark(right); return { ok: ol.sel === right, correct: it.v.w, say: it.v.w, given: (opts[ol.sel] || {}).w, q: `Qual é a palavra? ${plain(it.v.d)}` }; }
       };
     },
     "pick-def"(it, api) {
       const opts = shuffle([it.v, ...others(it.V, it.v)]);
-      const ol = optionList(opts.map((o) => o.d), api);
+      const ol = optionList(opts.map((o) => h("span", { html: md(hideWord(o.d, o.w, it.v.w)) })), api);
       PT.speakSoon(it.v.w);
       return {
         el: h("div", { class: "stack" }, h("div", { class: "prompt" }, "O que quer dizer?"),
           h("div", { class: "row", style: "justify-content:center" }, h("div", { class: "word-hero" }, it.v.w), PT.speakBtn(it.v.w)), ol.el),
         choose: ol.choose,
-        check() { const right = opts.indexOf(it.v); ol.mark(right); return { ok: ol.sel === right, correct: it.v.d, say: it.v.w, given: (opts[ol.sel] || {}).d, q: `O que quer dizer “${it.v.w}”?` }; }
+        check() { const right = opts.indexOf(it.v); ol.mark(right); return { ok: ol.sel === right, correct: plain(it.v.d), say: it.v.w, given: plain((opts[ol.sel] || {}).d), q: `O que quer dizer “${it.v.w}”?` }; }
       };
     },
     listen(it, api) {
@@ -297,8 +297,8 @@
       const box = typeBox(it.v.w, api, "Escreva a palavra…");
       return {
         el: h("div", { class: "stack" }, h("div", { class: "prompt" }, "Escreva a palavra"),
-          h("div", { class: "big-emoji", "aria-hidden": "true" }, it.v.e), h("p", { style: "text-align:center;font-size:1.1rem" }, it.v.d), box.el),
-        check() { return { ...box.result(it.v.w), q: `Escrever a palavra a partir da definição: ${it.v.d}` }; }
+          h("div", { class: "big-emoji", "aria-hidden": "true" }, it.v.e), h("p", { style: "text-align:center;font-size:1.1rem", html: md(hideWord(it.v.d, it.v.w)) }), box.el),
+        check() { return { ...box.result(it.v.w), q: `Escrever a palavra a partir da definição: ${plain(it.v.d)}` }; }
       };
     },
     // Produção: a palavra some da frase de exemplo e você escreve de volta.
@@ -307,8 +307,8 @@
       return {
         el: h("div", { class: "stack" }, h("div", { class: "prompt" }, "Escreva a palavra que falta"),
           h("p", { style: "font-size:1.35rem;font-weight:700" }, it.f.pre, h("span", { class: "blank" }, "   "), it.f.post),
-          h("div", { class: "ctx" }, h("span", { "aria-hidden": "true" }, it.v.e), " ", it.v.d), box.el),
-        check() { return { ...box.result(it.v.x), q: `Escrever a palavra que falta: ${it.f.pre}___${it.f.post} (definição: ${it.v.d})` }; }
+          h("div", { class: "ctx" }, h("span", { "aria-hidden": "true" }, it.v.e), " ", h("span", { html: md(hideWord(it.v.d, it.v.w, it.f.word)) })), box.el),
+        check() { return { ...box.result(it.v.x), q: `Escrever a palavra que falta: ${it.f.pre}___${it.f.post} (definição: ${plain(it.v.d)})` }; }
       };
     },
     // Falar a frase em voz alta. Falhar aqui não conta como erro: o reconhecimento também se engana.
@@ -549,7 +549,7 @@
           h("div", { class: "panel vocab-card" },
             h("div", { class: "big-emoji", "aria-hidden": "true" }, e),
             h("div", { class: "row", style: "justify-content:center" }, h("div", { class: "word-hero" }, w), PT.speakBtn(w)),
-            h("p", { class: "def" }, d),
+            h("p", { class: "def", html: md(d) }),
             h("div", { class: "exm" }, PT.speakBtn(x), h("span", {}, x)),
             pt && S.settings.ptNotes ? h("div", { class: "pt-note", html: "🇵🇹 " + md(pt) }) : null),
           h("div", { class: "row", style: "flex-wrap:nowrap" },

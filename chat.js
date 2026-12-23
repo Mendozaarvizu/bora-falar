@@ -201,7 +201,7 @@ Responda só com um array JSON de 3 strings.`, { modelTier: "default", cache: fa
         h("span", { style: "font-size:1.8rem" }, scene.e),
         h("div", { style: "flex:1;min-width:0" }, h("h2", {}, scene.t), h("div", { class: "small muted" }, `com ${scene.who} · nível ${level(scene).id}`)),
         h("button", { class: "link small", onclick: () => PT.confirm("Recomeçar a conversa?", "As mensagens desta conversa vão sumir.", "Recomeçar", () => { drop(scene.id); PT.startChat(scene.id, from); }) }, "Recomeçar")),
-      h("div", { class: "ctx" }, "🎬 ", scene.d), goalBox,
+      h("div", { class: "ctx" }, "🎬 ", scene.d), scene.g === "f" ? PT.voicePick() : null, goalBox,
       list,
       h("div", { class: "composer" }, status, sugs,
         h("div", { class: "row" }, mic, ta, send),
@@ -276,7 +276,7 @@ Responda só com um array JSON de 3 strings.`, { modelTier: "default", cache: fa
       const simBtn = h("button", { type: "button" }, "Mais simples");
       simBtn.onclick = () => simplify(m, simBtn);
       return h("div", { class: "msg ai" }, h("span", { class: "who" }, scene.who), h("div", { class: "b" }, m.content),
-        h("div", { class: "acts" }, h("button", { type: "button", onclick: (e) => PT.speak(m.content, { btn: e.currentTarget }) }, "🔊 Ouvir"), m.simple ? null : simBtn), simple);
+        h("div", { class: "acts" }, h("button", { type: "button", onclick: (e) => PT.speak(m.content, { g: scene.g, btn: e.currentTarget }) }, "🔊 Ouvir"), m.simple ? null : simBtn), simple);
     }
     function draw() { PT.put(list, ...convo.msgs.map(msgEl)); }
 
@@ -294,7 +294,7 @@ Responda só com um array JSON de 3 strings.`, { modelTier: "default", cache: fa
         const asked = convo.msgs[convo.msgs.length - 1];
         convo.msgs.push({ role: "assistant", content: text.trim() || "…" });
         // quem falou, ouve: a resposta a uma mensagem falada é lida em voz alta
-        if (asked && asked.spoken && !gone && !mic.classList.contains("on")) PT.speak(text.trim());
+        if (asked && asked.spoken && !gone && !mic.classList.contains("on")) PT.speak(text.trim(), { g: scene.g });
         save(); say(null, "");
       } catch (e) {
         if (e && e.code === "cancelled") {

@@ -194,6 +194,9 @@ body.focus main { padding-bottom: 32px; padding-top: calc(18px + env(safe-area-i
 .lrow .e { font-size: 1.5rem; line-height: 1; width: 30px; text-align: center; flex: none; }
 .lrow .tx { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 .lrow small { color: var(--ink-2); font-size: .85rem; line-height: 1.35; }
+/* a descrição inteira aparece dentro da conversa */
+.scenes .lrow small { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.lrow .going { color: var(--accent); font-weight: 700; }
 .lrow .tick { flex: none; width: 24px; height: 24px; border-radius: 999px; background: var(--good); color: #fff; display: grid; place-items: center; font-size: .8rem; }
 .lrow.done b { color: var(--ink-2); }
 .sides { position: sticky; top: calc(env(safe-area-inset-top, 0px) + var(--top, 0px)); z-index: 10; display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px; background: var(--surface-2); border: 1px solid var(--line); border-radius: 14px; }
@@ -272,7 +275,8 @@ body.focus main { padding-bottom: 32px; padding-top: calc(18px + env(safe-area-i
 .unit-scenes .scene { padding: 10px 14px; align-items: center; }
 .unit-scenes .scene .e { font-size: 1.6rem; }
 .scene-group summary { padding: 12px 14px; }
-.scene-list { gap: 10px; padding: 4px 12px 12px; }
+.scene-list .lrow:first-child { border-top: 1px solid var(--line); }
+.scene-group { overflow: hidden; }
 .lv-note { text-align: center; color: var(--ink-3); font-size: .9rem; border: 2px dashed var(--line); border-radius: var(--r); padding: 14px; }
 
 /* ---------- lição ---------- */
@@ -346,6 +350,12 @@ body.focus main { padding-bottom: 32px; padding-top: calc(18px + env(safe-area-i
 .chev svg { width: 18px; height: 18px; }
 details[open] > summary .chev { transform: rotate(90deg); }
 .wgroup[open] summary { border-radius: 14px 14px 0 0; }
+.dotkey { display: flex; flex-wrap: wrap; gap: 4px 16px; }
+.dotkey span { display: inline-flex; align-items: center; gap: 6px; }
+.dotkey i { width: 10px; height: 10px; border-radius: 999px; }
+.dotkey i.s1 { background: var(--gold); } .dotkey i.s2 { background: color-mix(in srgb, var(--good) 60%, var(--gold)); } .dotkey i.s3 { background: var(--good); }
+.fold > summary { list-style: none; display: flex; align-items: center; gap: 10px; cursor: pointer; padding: 6px 2px; }
+.fold > summary::-webkit-details-marker { display: none; }
 .wgroup .words { padding: 2px 14px 14px; }
 
 /* ---------- conversa ---------- */
@@ -394,14 +404,17 @@ details[open] > summary .chev { transform: rotate(90deg); }
 @keyframes blink { 50% { opacity: .25; } }
 
 /* ---------- perfil ---------- */
-.badges { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 10px; }
+.badges { display: grid; grid-template-columns: repeat(auto-fill, minmax(94px, 1fr)); gap: 8px; }
 .badge { text-align: center; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 12px 8px; display: flex; flex-direction: column; gap: 4px; align-items: center; }
 .badge .e { font-size: 2rem; }
 .badge b { font-size: .82rem; line-height: 1.2; }
-.badge small { font-size: .72rem; color: var(--ink-3); line-height: 1.25; }
-.badge.off .e { filter: grayscale(1); opacity: .35; }
-.badge.off b { color: var(--ink-3); }
-.heat { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; max-width: 280px; }
+.badge:hover { border-color: var(--ink-3); }
+.misses { display: flex; flex-direction: column; gap: 12px; padding: 4px 14px 14px; }
+.misses > div { display: flex; gap: 12px; align-items: flex-start; }
+.misses .e { font-size: 1.4rem; line-height: 1.2; width: 28px; text-align: center; filter: grayscale(1); opacity: .55; }
+.misses b { display: block; font-size: .95rem; }
+.misses small { color: var(--ink-2); font-size: .85rem; line-height: 1.35; }
+.heat { display: grid; grid-template-columns: repeat(14, 1fr); gap: 4px; max-width: 460px; }
 .heat i { aspect-ratio: 1; border-radius: 5px; background: var(--surface-2); }
 .heat i.l1 { background: color-mix(in srgb, var(--gold) 35%, var(--surface-2)); }
 .heat i.l2 { background: color-mix(in srgb, var(--gold) 70%, var(--surface-2)); }
@@ -409,6 +422,7 @@ details[open] > summary .chev { transform: rotate(90deg); }
 .level-hero { display: flex; gap: 16px; align-items: center; }
 .level-hero .lv { width: 76px; height: 76px; border-radius: 22px; background: var(--deep); color: var(--gold); display: grid; place-items: center; font-family: var(--display); font-weight: 700; font-size: 2rem; flex: none; }
 .field { display: flex; flex-direction: column; gap: 6px; }
+.field select { flex: 1; min-width: 0; }
 .field select, .field input { padding: 10px 12px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface); }
 .seg { display: flex; flex-wrap: wrap; gap: 6px; }
 .seg button { border: 1px solid var(--line); background: var(--surface); border-radius: 10px; padding: 8px 12px; font-weight: 700; }
@@ -546,7 +560,7 @@ details.unit:not([open]) { gap: 0; }
 
 <header class="top">
   <div class="top-inner">
-    <button class="brand" id="brand" aria-label="Início">Bora<b>Falar</b></button>
+    <button class="brand" id="brand" aria-label="Bora Falar: ir para Hoje">Bora<b>Falar</b></button>
     <span class="chip flame" id="chip-streak" title="Dias seguidos">🔥 <span class="num">0</span></span>
     <span class="chip" id="chip-goal" title="Meta de hoje"></span>
     <button class="chip level" id="chip-level" title="Seu perfil">Nv 1</button>

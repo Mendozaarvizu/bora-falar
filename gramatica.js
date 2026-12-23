@@ -285,8 +285,7 @@
       locked.length ? h("div", { class: "lv-note", style: "text-align:left" },
         h("div", { style: "font-weight:700;color:var(--ink-2);margin-bottom:6px" }, "🔒 Este tema ainda vai crescer:"),
         locked.map((p) => { const L = lessonOf(p.from); return h("div", {}, `${p.h}${L ? ` · depois da lição “${L.t}”` : ""}`); })) : null,
-      questions(T).length ? h("button", { class: "btn block", onclick: () => PT.startGramQuiz(T.id) }, "Praticar este tema") : null,
-      h("button", { class: "btn ghost block", onclick: () => PT.go("estudo") }, "Voltar para o Guia")));
+      questions(T).length ? h("button", { class: "btn block", onclick: () => PT.startGramQuiz(T.id) }, "Praticar este tema") : null));
     markSeen(op.map((p) => keyOf(T, p)));
     const target = at ? root.querySelector(`[data-part="${Number(at)}"]`) : null;
     if (target) setTimeout(() => { if (target.isConnected) { target.classList.add("found"); target.scrollIntoView({ block: "start" }); } }, 0);

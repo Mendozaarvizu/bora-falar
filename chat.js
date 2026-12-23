@@ -130,29 +130,26 @@ Responda só com um array JSON de 3 strings.`, { modelTier: "default", cache: fa
   const allScenes = () => PT.SCENES.concat(PT.TRACKS.flatMap((T) => T.scenes));
   function sceneBtn(s) {
     const saved = load(s.id), n = saved ? saved.msgs.filter((m) => m.role === "user").length : 0;
-    return h("button", { class: "scene", onclick: () => PT.startChat(s.id) },
-      h("span", { class: "e", "aria-hidden": "true" }, s.e),
-      h("span", { class: "stack", style: "gap:4px" }, h("b", {}, s.t), h("span", { class: "small muted" }, s.d),
-        n ? h("span", { class: "small", style: "color:var(--accent);font-weight:700" }, `Continuar conversa · ${n} ${n === 1 ? "mensagem" : "mensagens"} suas`) : null));
+    return PT.rowBtn({ e: s.e, t: s.t, sub: n ? h("span", { class: "going" }, `Continuar · ${n} ${n === 1 ? "mensagem sua" : "mensagens suas"}`) : s.d, go: () => PT.startChat(s.id) });
   }
   PT.views.conversa = function (root) {
     const note = h("div", { class: "notice", hidden: true });
     const L = level(), next = PT.LEVELS[PT.LEVELS.indexOf(L) + 1];
     root.append(h("div", { class: "stack" },
-      h("div", {}, h("h1", {}, "Conversa"), h("p", { class: "muted" }, "Converse com a IA num cenário real. Escreva ou toque no microfone e fale: quando você fala, ela responde em voz alta. Só em português, com cada mensagem sua corrigida.")),
+      h("div", {}, h("h1", {}, "Conversa"), h("p", { class: "muted small" }, PT.canListen() ? "Escolha uma cena. Escreva ou fale: a IA responde e corrige cada mensagem sua." : "Escolha uma cena. A IA responde e corrige cada mensagem sua.")),
       h("div", { class: "lv-line", style: `--lv:${L.c}` },
         h("span", { class: "lv-chip" }, `${L.id} · ${L.t}`),
-        h("span", { class: "small muted" }, `A IA fala e corrige no seu nível da trilha.${next && !L.partial && L.units.length ? ` Quando você completar o ${L.id}, ela passa para o ${next.id}.` : ""}`)),
+        h("span", { class: "small muted" }, `A IA fala no seu nível.${next && !L.partial && L.units.length ? ` Depois do ${L.id}, ela passa para o ${next.id}.` : ""}`)),
       note,
-      h("div", { class: "stack", style: "gap:10px" }, PT.SCENES.map(sceneBtn)),
+      h("div", { class: "lrows scenes" }, PT.SCENES.map(sceneBtn)),
       // As cenas dos caminhos opcionais (ex.: as revisões do Caminho B) ficam num grupo à parte, fechado.
       PT.TRACKS.filter((T) => T.scenes.length).map((T) => h("details", { class: "wgroup scene-group", style: `--lv:${T.c}` },
         h("summary", {},
           h("span", { style: "font-size:1.5rem", "aria-hidden": "true" }, T.e),
-          h("span", { class: "stack", style: "gap:2px;flex:1;min-width:0" }, h("b", {}, `Cenas do ${T.short}`), h("span", { class: "small muted" }, `As situações das revisões do ${T.short}. Você faz um papel e a IA faz o outro.`)),
+          h("span", { class: "stack", style: "gap:2px;flex:1;min-width:0" }, h("b", {}, `Cenas do ${T.short}`), h("span", { class: "small muted" }, `${T.scenes.length} situações das revisões`)),
           h("span", { class: "chev", "aria-hidden": "true", html: ICON.chev })),
-        h("div", { class: "stack scene-list" }, T.scenes.map(sceneBtn)))),
-      h("p", { class: "small muted" }, "Cada mensagem vale 5 XP. Ao terminar, peça uma avaliação e leve as palavras novas para os seus cartões.")));
+        h("div", { class: "scene-list scenes" }, T.scenes.map(sceneBtn)))),
+      h("p", { class: "small muted" }, "Cada mensagem vale 5 XP. No fim, peça uma avaliação e guarde as palavras novas nos cartões.")));
     getSample().then((s) => {
       if (!s || aiOff) { note.textContent = "A conversa com IA precisa ser aberta no Claude. Aqui ela não está disponível, mas lições, cartões e escuta funcionam normalmente."; note.hidden = false; }
     });

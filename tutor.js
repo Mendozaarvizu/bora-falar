@@ -284,7 +284,7 @@ A frase do aluno está correta em português do Brasil (vale o falado), sem o er
     const start = h("button", { class: "btn block", type: "button", disabled: !can, onclick: PT.startTutor }, "Treinar agora");
     PT.ai().then((s) => { if (!s) { note.hidden = false; start.disabled = true; } });
     root.append(h("div", { class: "stack", style: "gap:20px" },
-      h("div", { class: "stack", style: "gap:4px" }, PT.backLink("praticar", "Praticar"), h("h1", {}, "Seu tutor"), h("p", { class: "muted" }, "Ele junta as correções das suas conversas e os erros dos exercícios, e escreve um treino novo só para você.")),
+      h("div", { class: "stack", style: "gap:4px" }, PT.backLink("praticar", "Praticar"), h("h1", {}, "Seu tutor"), h("p", { class: "muted" }, "Ele junta os seus erros das conversas e dos exercícios e escreve um treino novo para você.")),
       note, start,
       can ? null : h("p", { class: "small muted" }, "Ainda faltam pistas. Converse com a IA ou faça uma lição, e o tutor começa a trabalhar."),
       pts.length ? h("section", { class: "stack", style: "gap:14px" },
@@ -302,8 +302,7 @@ A frase do aluno está correta em português do Brasil (vale o falado), sem o er
                 h("button", { class: "icon-btn", type: "button", "aria-label": `Tirar “${p.w}” da lista`, title: "Tirar da lista", html: ICON.close, onclick: () => { PT.points.remove(k); row.remove(); } }));
               return row;
             }));
-        })) : done ? h("p", { class: "muted" }, `Nenhum ponto das conversas agora. Você já resolveu ${done}!`) : null,
-      PT.mistakesCard()));
+        })) : done ? h("p", { class: "muted" }, `Nenhum ponto das conversas agora. Você já resolveu ${done}!`) : null));
   };
   PT.tutorBoot = seed;
 })();

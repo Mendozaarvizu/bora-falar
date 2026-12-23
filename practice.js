@@ -233,6 +233,19 @@
     });
   };
 
+  // Todas as suas palavras, por lição, num grupo fechado (continua aberto enquanto o app está aberto).
+  let wordsOpen = false;
+  function wordsBox(n, lists) {
+    const det = h("details", { class: "fold" },
+      h("summary", {}, h("h2", { style: "flex:1" }, "Suas palavras"), h("span", { class: "lv-count" }, n), h("span", { class: "chev", "aria-hidden": "true", html: ICON.chev })),
+      h("div", { class: "stack", style: "gap:8px;padding-top:10px" },
+        h("p", { class: "small muted dotkey" }, [["s1", "aprendendo"], ["s2", "firme"], ["s3", "dominada"]].map(([c, t]) => h("span", {}, h("i", { class: c }), t))),
+        h("p", { class: "small muted" }, "Abra uma lição e toque numa palavra para ouvir."),
+        lists));
+    det.open = wordsOpen;
+    det.firstChild.addEventListener("click", () => (wordsOpen = !det.open));
+    return det;
+  }
   PT.views.cartoes = function (root) {
     const c = PT.srs.counts(), m = wordMap(), n = c.due + c.fresh;
     const keys = [...new Set(Object.keys(PT.S.cards).map((id) => id.split("|")[0]))].filter((k) => m[k]);
@@ -240,7 +253,7 @@
     for (const k of keys) (groups[m[k].group] = groups[m[k].group] || []).push(k);
     const mastered = keys.filter((k) => PT.srs.strength(k) === 3).length;
     root.append(h("div", { class: "stack" },
-      h("div", { class: "stack", style: "gap:4px" }, PT.backLink("praticar", "Praticar"), h("h1", {}, "Cartões"), h("p", { class: "muted" }, "Revisão espaçada: cada palavra volta na hora certa, antes de você esquecer.")),
+      h("div", { class: "stack", style: "gap:4px" }, PT.backLink("praticar", "Praticar"), h("h1", {}, "Cartões"), h("p", { class: "muted small" }, "Cada palavra volta na hora certa, antes de você esquecer.")),
       c.total ? h("section", { class: "panel stack" },
         h("div", { class: "stat-row" },
           h("div", { class: "stat" }, h("b", {}, c.due), h("span", {}, "para revisar")),
@@ -248,18 +261,18 @@
           h("div", { class: "stat" }, h("b", {}, mastered), h("span", {}, "dominadas"))),
         n ? h("button", { class: "btn block", onclick: PT.startReview }, n > 20 ? `Revisar agora · 20 de ${n}` : `Revisar agora · ${n}`)
           : h("p", { class: "muted", style: "text-align:center" }, "Tudo em dia! Volte amanhã ou faça uma lição nova."),
-        h("p", { class: "small muted" }, "Atalhos: espaço mostra a resposta, 1–4 escolhe a nota e 5 é “Já sei”, para palavras que você já conhece."))
+        // os atalhos são do teclado: num celular não aparecem
+        n && matchMedia("(hover: hover)").matches ? h("p", { class: "small muted" }, "Atalhos: espaço mostra a resposta, 1–4 escolhe a nota e 5 é “Já sei”.") : null)
         : h("section", { class: "panel stack" },
           h("p", {}, "Você ainda não tem cartões. Cada lição completa adiciona as palavras dela aqui."),
           h("button", { class: "btn", onclick: () => PT.go("trilha", "licoes") }, "Ir para a trilha")),
       // As palavras de cada lição ficam escondidas até você abrir o grupo, para não entregar as respostas.
-      keys.length ? h("div", { class: "stack", style: "gap:8px" }, Object.entries(groups).map(([g, ks]) => h("details", { class: "wgroup" },
+      keys.length ? wordsBox(keys.length, Object.entries(groups).map(([g, ks]) => h("details", { class: "wgroup" },
         h("summary", {},
           h("span", { class: "stack", style: "gap:0;flex:1;min-width:0" }, h("h3", {}, g), h("small", { class: "muted" }, `${ks.length} ${ks.length === 1 ? "palavra" : "palavras"}`)),
           h("span", { class: "dots", "aria-hidden": "true" }, ks.map((k) => h("i", { class: "s" + PT.srs.strength(k) }))),
           h("span", { class: "chev", "aria-hidden": "true", html: ICON.chev })),
-        h("div", { class: "words" }, ks.map((k) => h("button", { class: "wchip s" + PT.srs.strength(k), type: "button", "data-say": m[k].w, title: plain(m[k].d) }, h("i"), h("span", {}, m[k].e), m[k].w)))))) : null,
-      keys.length ? h("p", { class: "small muted" }, "● amarelo: aprendendo · ● verde claro: firme · ● verde: dominada. Toque numa lição para ver as palavras e numa palavra para ouvir.") : null
+        h("div", { class: "words" }, ks.map((k) => h("button", { class: "wchip s" + PT.srs.strength(k), type: "button", "data-say": m[k].w, title: plain(m[k].d) }, h("i"), h("span", {}, m[k].e), m[k].w)))))) : null
     ));
   };
 

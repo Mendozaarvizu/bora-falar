@@ -165,7 +165,7 @@
         h("span", { style: "font-size:2.6rem;line-height:1" }, l.e),
         h("div", { style: "flex:1" }, h("div", { class: "label" }, `${unitLabel(u)} · ${u.t}`), h("h2", {}, l.t)),
         h("button", { class: "icon-btn", "aria-label": "Fechar", html: ICON.close, onclick: () => close() })),
-      st.done ? h("p", { class: "muted" }, `${"★".repeat(st.stars)}${"☆".repeat(3 - st.stars)} · feita ${st.done}× · praticar de novo vale XP.`) : h("p", { class: "muted" }, "Explicação, 8 palavras novas e cerca de 20 exercícios: primeiro de escolher, depois de escrever e de falar, com algumas palavras de lições anteriores."),
+      st.done ? h("p", { class: "muted" }, `${"★".repeat(st.stars)}${"☆".repeat(3 - st.stars)} · feita ${st.done}× · praticar de novo vale XP.`) : h("p", { class: "muted" }, "Explicação, 8 palavras novas e cerca de 20 exercícios."),
       h("div", { class: "words" }, l.v.map((v) => h("span", { class: "wchip" }, h("span", {}, v[1]), v[0]))),
       h("button", { class: "btn block", onclick: () => { close(); PT.startLesson(l.id); } }, st.done ? "Praticar de novo" : "Começar"),
       st.done ? h("button", { class: "btn ghost block", onclick: () => { close(); PT.startLesson(l.id, { explain: true }); } }, "📖 Rever a explicação") : null,
@@ -486,19 +486,11 @@
     }
     return [...out, ...again];
   }
-  PT.mistakesCard = function () {
-    const n = PT.mistakes.pending().length;
-    if (!n) return null;
-    return h("button", { class: "gunlock", type: "button", onclick: PT.startMistakes },
-      h("span", { class: "label" }, "🎯 Meus erros"),
-      h("b", {}, n === 1 ? "1 erro para praticar" : `${n} erros para praticar`),
-      h("small", {}, "O que você errou nas lições, na gramática e nos sons volta aqui. Acertou, sai da lista."));
-  };
   PT.startMistakes = function () {
     PT.mistakes.prune();
     let tries = {}, solved = new Set(); // por chave: os acertos de cada tentativa, e o que já saiu da lista
     PT.runSession({
-      title: "Meus erros", back: PT.tab === "tutor" ? "tutor" : PT.from("praticar"), doneTitle: "Erros praticados!",
+      title: "Meus erros", back: PT.from("praticar"), doneTitle: "Erros praticados!",
       make: () => { tries = {}; solved = new Set(); return mistakeItems(); },
       render(it, body, done, st, items) {
         const finish = (ok, lines) => {

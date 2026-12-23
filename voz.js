@@ -38,7 +38,7 @@
   const isOff = () => { try { return !!localStorage.getItem(OFF); } catch (e) { return false; } };
   const setOff = (v) => { try { if (v) localStorage.setItem(OFF, "1"); else localStorage.removeItem(OFF); } catch (e) { /* nada */ } };
   PT.canListen = () => !!SRC() && !isOff();
-  PT.listenMsg = (err) => err === "not-allowed" || err === "service-not-allowed" ? "O microfone não está liberado aqui. Confira em Ajustes → Teste de voz."
+  PT.listenMsg = (err) => err === "not-allowed" || err === "service-not-allowed" ? "O microfone não está liberado aqui. Confira em Ajustes → Vozes e som → Teste de voz."
     : err === "audio-capture" ? "Não encontrei um microfone."
     : err === "network" ? "O reconhecimento de fala precisa de internet. Tente de novo."
     : err === "no-speech" || !err ? "Não ouvi nada. Chegue mais perto do microfone e tente de novo."

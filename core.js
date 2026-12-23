@@ -298,7 +298,7 @@
       if (me !== said) return false;
       if (late) { cv.offUntil = Date.now() + 60000; return at; }
       // a pessoa desligou a leitura em voz alta: não insistir com outra voz
-      if (c === "not_granted") { cv.denied = true; PT.toast("🔇", "A voz do Claude está desligada. Escolha a voz do aparelho nos Ajustes."); return false; }
+      if (c === "not_granted") { cv.denied = true; PT.toast("🔇", "A voz do Claude está desligada. Escolha a voz do aparelho em Ajustes → Vozes e som."); return false; }
       if (c === "stopped" || c === "busy" || (c === "no_gesture" && e.retryAfterMs)) return false;
       if (c === "rate_limited") cv.offUntil = Date.now() + (e.retryAfterMs || 300000);
       else if (c === "unavailable" || c === "upstream_error") cv.offUntil = Date.now() + 120000;
@@ -342,7 +342,7 @@
     let cur = null;
     const box = h("div", { class: "notice stack", style: "gap:10px" });
     const use = h("button", { class: "btn sm", type: "button", hidden: true });
-    const end = (v, msg) => { S.vozF = v; PT.save(); PT.hush(); PT.put(box, h("p", { class: "small" }, msg + " Você pode mudar nos Ajustes.")); };
+    const end = (v, msg) => { S.vozF = v; PT.save(); PT.hush(); PT.put(box, h("p", { class: "small" }, msg + " Você pode mudar em Ajustes → Vozes e som.")); };
     const btns = PT.CLAUDE_VOICES.map((v, i) => [v, i + 1]).filter(([v]) => v !== (S.vozM || "buttery")).map(([v, n]) => h("button", { class: "btn ghost sm", type: "button", onclick: (e) => {
       cur = v; use.hidden = false; use.textContent = `Usar a Voz ${n}`;
       PT.speakLines([{ text: "Oi! Eu sou a Ana. Tudo bem com você?", voice: v }], { claude: true, btn: e.currentTarget });
@@ -559,73 +559,103 @@
   };
 
   /* ---------- ajustes ---------- */
-  PT.openSettings = function () {
+  // Uma janela com duas páginas: os ajustes gerais e "Vozes e som". page: "vozes" abre direto na segunda.
+  PT.openSettings = function (page) {
     const S = PT.S;
     const seg = (opts, cur, set) => h("div", { class: "seg" }, opts.map(([val, label]) => {
       const b = h("button", { type: "button", "aria-pressed": String(val === cur) }, label);
       b.onclick = () => { set(val); b.parentNode.querySelectorAll("button").forEach((x) => x.setAttribute("aria-pressed", String(x === b))); PT.save(); PT.updateHeader(); };
       return b;
     }));
-    const name = h("input", { id: "set-name", type: "text", maxlength: "30", value: S.settings.name, placeholder: "Como quer ser chamado?" });
-    name.oninput = () => { S.settings.name = name.value.trim(); PT.save(); };
-    const AMOSTRA = "Oi! Tudo bem com você?";
-    const listenBtn = (claude) => { const b = h("button", { class: "speak", type: "button", "aria-label": "Ouvir", html: ICON.speak }); b.onclick = () => PT.speakLines([{ text: AMOSTRA }], { claude, btn: b }); return b; };
-    let phraseField = null;
-    if (cv.t) {
-      const ps = h("select", { id: "set-vozia" }, [...PT.CLAUDE_VOICES.map((v, i) => [v, `Claude · Voz ${i + 1}`]), ["", "A voz do aparelho"]].map(([v, l]) => h("option", { value: v, selected: (S.settings.vozIA || "") === v }, l)));
-      ps.onchange = () => { S.settings.vozIA = ps.value; cv.denied = false; PT.save(); PT.speakLines([{ text: AMOSTRA }], { claude: true }); };
-      phraseField = h("div", { class: "field" }, h("span", { class: "label" }, "Voz das frases, conversas e histórias"), h("div", { class: "row", style: "flex-wrap:nowrap" }, ps, listenBtn(true)),
-        h("span", { class: "small muted" }, "As palavras soltas usam a voz do aparelho. Se a voz do Claude chegar ao limite da hora, a do aparelho continua."),
-        ...[["f", "vozF", "Personagens mulheres"], ["m", "vozM", "Personagens homens"]].map(([g, key, label]) => {
-          const cs = h("select", { id: "set-" + key.toLowerCase() }, [...PT.CLAUDE_VOICES.map((v, i) => [v, `Claude · Voz ${i + 1}`]), ["", "A voz do aparelho"]].map(([v, l]) => h("option", { value: v, selected: v === (g === "m" ? S.settings.vozM || "buttery" : S.settings.vozF || "") }, l)));
-          const b = h("button", { class: "speak", type: "button", "aria-label": "Ouvir", html: ICON.speak });
-          if (g === "m") cs.lastChild.remove();
-          const play = () => PT.speakLines([{ text: AMOSTRA, g }], { claude: true, btn: b });
-          cs.onchange = () => { S.settings[key] = cs.value; PT.save(); play(); };
-          b.onclick = play;
-          return h("label", { class: "stack", style: "gap:4px" }, h("span", { class: "small" }, label), h("div", { class: "row", style: "flex-wrap:nowrap" }, cs, b));
-        }));
-    }
-    let voiceField;
-    if (tts.voices.length) {
-      const sel = h("select", { id: "set-voice" }, tts.voices.map((v) => h("option", { value: v.voiceURI, selected: tts.voice && v.voiceURI === tts.voice.voiceURI }, `${v.name} (${v.lang})`)));
-      sel.onchange = () => { S.settings.voice = sel.value; PT.loadVoices(); PT.save(); PT.speakLines([{ text: AMOSTRA }]); };
-      voiceField = h("div", { class: "field" }, h("span", { class: "label" }, "Voz do aparelho"), h("div", { class: "row", style: "flex-wrap:nowrap" }, sel, listenBtn(false)));
-    } else {
-      voiceField = h("div", { class: "notice" }, tts.ok
-        ? "Não encontrei uma voz em português neste aparelho. Instale uma voz em português (Brasil) nas configurações do sistema para ouvir a pronúncia certa."
-        : "Este navegador não fala. Os exercícios de áudio ficam escondidos.");
-    }
-    const resetBox = h("div", {});
-    const resetBtn = h("button", { class: "link", type: "button", style: "color:var(--bad)" }, "Apagar todo o progresso");
-    resetBtn.onclick = () => {
-      PT.put(resetBox, h("div", { class: "notice stack", style: "gap:10px" },
-        h("b", {}, "Tem certeza? Isso apaga XP, cartões e conquistas."),
-        h("div", { class: "grid2" },
-          h("button", { class: "btn ghost sm", onclick: () => PT.put(resetBox, resetBtn) }, "Cancelar"),
-          h("button", { class: "btn bad sm", onclick: () => { const keep = PT.S.settings; setState({ ...fresh(), settings: keep, resetAt: Date.now() }); PT.save(true); close(); PT.go("inicio"); PT.toast("🧹", "Progresso apagado."); } }, "Apagar tudo"))));
+    const field = (label, ...kids) => h("div", { class: "field" }, h("span", { class: "label" }, label), ...kids);
+    const closeBtn = () => h("button", { class: "icon-btn", type: "button", "aria-label": "Fechar", html: ICON.close, onclick: () => close() });
+    const RATES = [[0.8, "Lenta"], [1, "Normal"], [1.15, "Rápida"]];
+    const voiceName = (v) => (v ? `Claude · Voz ${PT.CLAUDE_VOICES.indexOf(v) + 1}` : "A voz do aparelho");
+    const box = h("div", { class: "stack", style: "gap:18px" });
+    const show = (draw, first) => {
+      PT.hush();
+      PT.put(box, draw());
+      if (first) return;
+      const m = box.closest(".modal"), f = box.querySelector("button");
+      if (m) m.scrollTop = 0;
+      if (f) f.focus({ preventScroll: true });
     };
-    resetBox.append(resetBtn);
-    const close = PT.modal(h("div", { class: "stack" },
-      h("div", { class: "row" }, h("h2", { style: "margin-right:auto" }, "Ajustes"), h("button", { class: "icon-btn", "aria-label": "Fechar", html: ICON.close, onclick: () => close() })),
-      h("label", { class: "field" }, h("span", { class: "label" }, "Seu nome (opcional)"), name),
-      h("div", { class: "field" }, h("span", { class: "label" }, "Aparência"),
-        seg([[false, "☀️ Dia"], [true, "🌙 Noite"]], S.settings.night, (v) => { S.settings.night = v; PT.applyTheme(); })),
-      h("div", { class: "field" }, h("span", { class: "label" }, "Meta diária"),
-        seg([[50, "Leve · 50"], [100, "Normal · 100"], [150, "Sério · 150"], [250, "Intenso · 250"]], S.settings.goal, (v) => (S.settings.goal = v)),
-        h("span", { class: "small muted" }, "Para 30 minutos por dia, 150 XP é um bom alvo.")),
-      phraseField,
-      voiceField,
-      h("button", { class: "btn ghost block", type: "button", onclick: () => { close(); PT.startVoiceTest(); } }, "🎙 Teste de voz"),
-      h("div", { class: "field" }, h("span", { class: "label" }, "Velocidade da voz"),
-        seg([[0.8, "Mais devagar"], [1, "Normal"], [1.15, "Mais rápida"]], S.settings.rate, (v) => (S.settings.rate = v))),
-      h("div", { class: "field" }, h("span", { class: "label" }, "Diferenças de Portugal 🇵🇹"),
-        seg([[true, "Mostrar"], [false, "Esconder"]], S.settings.ptNotes, (v) => (S.settings.ptNotes = v))),
-      h("div", { class: "notice" }, sync.cloud
-        ? "☁️ Seu progresso fica salvo na sua conta e aparece em qualquer aparelho."
-        : "💾 Seu progresso fica salvo só neste navegador."),
-      resetBox
-    ));
+
+    /* ---- página 1 ---- */
+    function general() {
+      const name = h("input", { id: "set-name", type: "text", maxlength: "30", value: S.settings.name, placeholder: "Como quer ser chamado?" });
+      name.oninput = () => { S.settings.name = name.value.trim(); PT.save(); };
+      const resetBox = h("div", {});
+      const resetBtn = h("button", { class: "link", type: "button", style: "color:var(--bad)" }, "Apagar todo o progresso");
+      resetBtn.onclick = () => {
+        PT.put(resetBox, h("div", { class: "notice stack", style: "gap:10px" },
+          h("b", {}, "Tem certeza? Isso apaga XP, cartões e conquistas."),
+          h("div", { class: "grid2" },
+            h("button", { class: "btn ghost sm", onclick: () => PT.put(resetBox, resetBtn) }, "Cancelar"),
+            h("button", { class: "btn bad sm", onclick: () => { const keep = PT.S.settings; setState({ ...fresh(), settings: keep, resetAt: Date.now() }); PT.save(true); close(); PT.go("inicio"); PT.toast("🧹", "Progresso apagado."); } }, "Apagar tudo"))));
+      };
+      resetBox.append(resetBtn);
+      const rate = (RATES.find(([v]) => v === S.settings.rate) || RATES[1])[1].toLowerCase();
+      const voice = !tts.ok ? "Este navegador não fala" : !tts.voices.length ? "⚠️ Falta uma voz em português" : `${cv.t ? voiceName(S.settings.vozIA) : "A voz do aparelho"} · velocidade ${rate}`;
+      return [
+        h("div", { class: "row" }, h("h2", { style: "margin-right:auto" }, "Ajustes"), closeBtn()),
+        h("label", { class: "field" }, h("span", { class: "label" }, "Seu nome (opcional)"), name),
+        field("Meta diária", seg([[50, "Leve · 50"], [100, "Normal · 100"], [150, "Sério · 150"], [250, "Intenso · 250"]], S.settings.goal, (v) => (S.settings.goal = v)),
+          h("span", { class: "small muted" }, "Para 30 minutos por dia, 150 XP é um bom alvo.")),
+        field("Aparência", seg([[false, "☀️ Dia"], [true, "🌙 Noite"]], S.settings.night, (v) => { S.settings.night = v; PT.applyTheme(); })),
+        field("Diferenças de Portugal 🇵🇹", seg([[true, "Mostrar"], [false, "Esconder"]], S.settings.ptNotes, (v) => (S.settings.ptNotes = v))),
+        h("div", { class: "lrows" }, PT.rowBtn({ e: "🔊", t: "Vozes e som", sub: voice, go: () => show(voices) })),
+        h("p", { class: "small muted" }, sync.cloud
+          ? "☁️ Seu progresso fica salvo na sua conta e aparece em qualquer aparelho."
+          : "💾 Seu progresso fica salvo só neste navegador."),
+        resetBox
+      ];
+    }
+
+    /* ---- página 2: Vozes e som ---- */
+    function voices() {
+      const AMOSTRA = "Oi! Tudo bem com você?";
+      const pickRow = (sel, play) => { const b = h("button", { class: "speak", type: "button", "aria-label": "Ouvir", html: ICON.speak }); b.onclick = () => play(b); return h("div", { class: "row", style: "flex-wrap:nowrap" }, sel, b); };
+      const select = (id, cur, device) => h("select", { id }, [...PT.CLAUDE_VOICES, ...(device ? [""] : [])].map((v) => h("option", { value: v, selected: v === cur }, voiceName(v))));
+      let claude = null, device;
+      if (cv.t) {
+        const ps = select("set-vozia", S.settings.vozIA || "", true);
+        const playP = (btn) => PT.speakLines([{ text: AMOSTRA }], { claude: true, btn });
+        ps.onchange = () => { S.settings.vozIA = ps.value; cv.denied = false; PT.save(); playP(); };
+        const who = (g, key, label) => {
+          const cs = select("set-" + key.toLowerCase(), g === "m" ? S.settings.vozM || "buttery" : S.settings.vozF || "", g === "f");
+          const play = (btn) => PT.speakLines([{ text: AMOSTRA, g }], { claude: true, btn });
+          cs.onchange = () => { S.settings[key] = cs.value; PT.save(); play(); };
+          return h("label", { class: "field" }, h("span", { class: "label" }, label), pickRow(cs, play));
+        };
+        claude = [
+          h("label", { class: "field" }, h("span", { class: "label" }, "Frases e narração"), pickRow(ps, playP)),
+          who("f", "vozF", "Personagens mulheres"),
+          who("m", "vozM", "Personagens homens")
+        ];
+      }
+      if (tts.voices.length) {
+        const sel = h("select", { id: "set-voice" }, tts.voices.map((v) => h("option", { value: v.voiceURI, selected: tts.voice && v.voiceURI === tts.voice.voiceURI }, `${v.name} (${v.lang})`)));
+        sel.onchange = () => { S.settings.voice = sel.value; PT.loadVoices(); PT.save(); PT.speakLines([{ text: AMOSTRA }]); };
+        device = h("label", { class: "field" }, h("span", { class: "label" }, "Voz do aparelho"), pickRow(sel, (btn) => PT.speakLines([{ text: AMOSTRA }], { claude: false, btn })),
+          h("span", { class: "small muted" }, cv.t ? "Fala as palavras soltas, e continua as frases se a voz do Claude chegar ao limite da hora." : "Fala as palavras e as frases."));
+      } else {
+        device = h("div", { class: "notice" }, tts.ok
+          ? "Não encontrei uma voz em português neste aparelho. Instale uma voz em português (Brasil) nas configurações do sistema para ouvir a pronúncia certa."
+          : "Este navegador não fala. Os exercícios de áudio ficam escondidos.");
+      }
+      return [
+        h("div", { class: "row", style: "flex-wrap:nowrap" },
+          h("button", { class: "icon-btn", type: "button", "aria-label": "Voltar para os Ajustes", html: ICON.back, onclick: () => show(general) }),
+          h("h2", { style: "margin-right:auto" }, "Vozes e som"), closeBtn()),
+        field("Velocidade", seg(RATES, S.settings.rate, (v) => (S.settings.rate = v))),
+        claude, device,
+        h("button", { class: "btn ghost block", type: "button", onclick: () => { close(); PT.startVoiceTest(); } }, "🎙 Teste de voz")
+      ];
+    }
+
+    show(page === "vozes" ? voices : general, true);
+    const close = PT.modal(box, { onClose: () => PT.hush() });
   };
 
   /* ---------- início ---------- */
@@ -700,30 +730,31 @@
   /* ---------- perfil ---------- */
   PT.views.perfil = function (root) {
     const S = PT.S, L = PT.levelOf(S.xp), base = PT.levelBase(L), next = PT.levelBase(L + 1);
-    const words = PT.srs ? PT.srs.counts().words : 0;
-    const tn = todayNum(), goal = S.settings.goal;
-    const heat = h("div", { class: "heat", "aria-label": "Últimos 28 dias" }, Array.from({ length: 28 }, (_, i) => {
+    const tn = todayNum(), goal = S.settings.goal, sk = PT.streak(), words = PT.srs.counts().words;
+    const lessons = Object.values(S.lessons).filter((l) => l.done).length;
+    const heat = h("div", { class: "heat", role: "img", "aria-label": "Últimos 28 dias" }, Array.from({ length: 28 }, (_, i) => {
       const xp = ((S.days[keyOf(tn - 27 + i)] || {}).xp) || 0;
       return h("i", { class: xp >= goal ? "l3" : xp >= goal / 2 ? "l2" : xp >= 10 ? "l1" : "", title: `${keyOf(tn - 27 + i)}: ${xp} XP` });
     }));
-    const sorted = PT.BADGES.slice().sort((a, b) => (S.badges[b.id] ? 1 : 0) - (S.badges[a.id] ? 1 : 0));
-    root.append(h("div", { class: "stack" },
+    const stat = (n, one, many) => h("div", { class: "stat" }, h("b", {}, n), h("span", {}, n === 1 ? one : many));
+    // as que você já ganhou (a mais nova primeiro) aparecem; as outras ficam num grupo fechado, com o que falta fazer
+    const got = PT.BADGES.filter((b) => S.badges[b.id]).sort((a, b) => S.badges[b.id] - S.badges[a.id]), miss = PT.BADGES.filter((b) => !S.badges[b.id]);
+    root.append(h("div", { class: "stack", style: "gap:20px" },
+      PT.backLink("inicio", "Hoje"),
       h("section", { class: "panel stack" },
         h("div", { class: "level-hero" }, h("div", { class: "lv" }, L),
           h("div", { style: "flex:1" }, h("div", { class: "label" }, "Nível " + L), h("h1", {}, PT.levelName(L)),
             h("p", { class: "small muted num" }, `${S.xp} XP · faltam ${next - S.xp} para o nível ${L + 1}`))),
         h("div", { class: "bar" }, h("i", { style: `width:${((S.xp - base) / (next - base)) * 100}%` }))),
-      h("div", { class: "stat-row" },
-        h("div", { class: "stat" }, h("b", {}, S.xp), h("span", {}, "XP total")),
-        h("div", { class: "stat" }, h("b", {}, PT.streak()), h("span", {}, "dias seguidos")),
-        h("div", { class: "stat" }, h("b", {}, words), h("span", {}, "palavras"))),
-      h("section", { class: "panel stack", style: "gap:10px" },
-        h("h2", {}, "Últimos 28 dias"), heat,
-        h("p", { class: "small muted" }, "Dourado forte: meta batida. Claro: estudou um pouco.")),
+      h("div", { class: "stat-row" }, stat(sk, "dia seguido", "dias seguidos"), stat(lessons, "lição feita", "lições feitas"), stat(words, "palavra", "palavras")),
+      h("section", { class: "stack", style: "gap:8px" },
+        h("div", { class: "row", style: "align-items:baseline" }, h("h2", { style: "margin-right:auto" }, "Últimos 28 dias"), h("span", { class: "small muted" }, "Dourado: meta batida")), heat),
       h("section", { class: "stack", style: "gap:10px" },
-        h("h2", {}, `Conquistas · ${Object.keys(S.badges).length}/${PT.BADGES.length}`),
-        h("div", { class: "badges" }, sorted.map((b) => h("div", { class: "badge" + (S.badges[b.id] ? "" : " off") }, h("span", { class: "e" }, b.e), h("b", {}, b.t), h("small", {}, b.d))))),
-      h("button", { class: "btn ghost block", onclick: PT.openSettings }, "Ajustes")
+        h("div", { class: "row", style: "align-items:baseline" }, h("h2", { style: "margin-right:auto" }, "Conquistas"), h("span", { class: "lv-count" }, `${got.length}/${PT.BADGES.length}`)),
+        got.length ? h("div", { class: "badges" }, got.map((b) => h("button", { class: "badge", type: "button", title: b.d, onclick: () => PT.toast(b.e, b.d) }, h("span", { class: "e", "aria-hidden": "true" }, b.e), h("b", {}, b.t)))) : null,
+        miss.length ? h("details", { class: "wgroup" },
+          h("summary", {}, h("h3", { style: "flex:1" }, miss.length === 1 ? "Falta 1" : `Faltam ${miss.length}`), h("span", { class: "chev", "aria-hidden": "true", html: ICON.chev })),
+          h("div", { class: "misses" }, miss.map((b) => h("div", {}, h("span", { class: "e", "aria-hidden": "true" }, b.e), h("span", {}, h("b", {}, b.t), h("small", {}, b.d)))))) : null)
     ));
   };
 
@@ -733,7 +764,7 @@
     document.querySelectorAll(".nav button").forEach((b) => (b.onclick = () => PT.go(b.dataset.tab)));
     $("#brand").onclick = () => PT.go("inicio");
     $("#chip-level").onclick = () => PT.go("perfil");
-    $("#btn-settings").onclick = PT.openSettings;
+    $("#btn-settings").onclick = () => PT.openSettings();
     PT.loadVoices();
     PT.loadClaudeVoice();
     if (PT.tutorBoot) PT.tutorBoot();

@@ -5,7 +5,7 @@
 
   /* ---------- trilha ---------- */
   // Quais níveis ficam abertos é uma conveniência deste navegador; sem escolha salva, abre o nível atual.
-  const OPEN_KEY = "borafalar.trilha.niveis";
+  const OPEN_KEY = "borafalar.trilha.abertos";
   const readOpen = () => { try { return JSON.parse(localStorage.getItem(OPEN_KEY) || "{}"); } catch (e) { return {}; } };
   function saveOpen(id, open) {
     try { const m = readOpen(); m[id] = open; localStorage.setItem(OPEN_KEY, JSON.stringify(m)); } catch (e) { /* sem armazenamento local */ }
@@ -28,6 +28,8 @@
     if (arg === "sons" || arg === "licoes") side = arg;
     const nl = PT.nextLesson(), saved = readOpen(), cur = PT.currentLevel();
     const main = PT.mainLessons(), mainDone = main.filter(isDone).length;
+    // os níveis que ainda não têm lições ficam juntos no fim (menos o seu, se você já chegou lá)
+    const later = PT.LEVELS.filter((L) => !L.units.length && L !== cur), shown = PT.LEVELS.filter((L) => !later.includes(L));
     const snd = PT.soundLessons(), top = document.querySelector(".top");
     const sideBtn = (id, t, a, b) => h("button", { type: "button", "aria-pressed": String(side === id), onclick: () => { if (side !== id) PT.go("trilha", id); } }, h("b", {}, t), h("span", {}, `${a}/${b}`));
     root.append(h("div", { class: "stack" },
@@ -35,13 +37,16 @@
       h("div", { class: "sides", role: "group", "aria-label": "O que aprender", style: `--top:${top ? top.offsetHeight : 0}px` },
         sideBtn("licoes", "Lições", mainDone, main.length), sideBtn("sons", "Sons", snd.filter(isDone).length, snd.length)),
       side === "sons" ? PT.soundPath() : [
-        h("p", { class: "muted small" }, `Do A1 ao C2, os níveis do Quadro Europeu${PT.TRACKS.length ? ". Alguns têm um caminho opcional" : ""}. Você pode fazer em qualquer ordem.`),
-        PT.LEVELS.map((L) => levelSection(L, L.id in saved ? saved[L.id] : L === cur, nl, cur))]));
-    // Abre já na sua próxima lição (as unidades completas ficam fechadas), em vez de no topo da página.
+        shown.map((L) => levelSection(L, L.id in saved ? saved[L.id] : L === cur, nl, cur)),
+        later.length ? h("details", { class: "wgroup lv-later" },
+          h("summary", {}, h("span", { class: "stack", style: "gap:0;flex:1;min-width:0" }, h("h3", {}, "Próximos níveis"), h("small", { class: "muted" }, `${later.map((L) => L.id).join(", ")} · em construção`)),
+            h("span", { class: "chev", "aria-hidden": "true", html: ICON.chev })),
+          h("div", { class: "stack", style: "gap:12px;padding:4px 12px 14px" }, later.map((L) => levelSection(L, false, nl, cur)))) : null]));
+    // Abre já na sua próxima lição, em vez de no topo da página (se ela já aparece no topo, não precisa).
     setTimeout(() => {
       if (PT.tab !== "trilha" || document.body.classList.contains("focus")) return;
       const n = [...root.querySelectorAll(".node.next")].find((x) => x.offsetParent);
-      if (n) n.scrollIntoView({ block: "center" });
+      if (n && n.getBoundingClientRect().bottom > innerHeight - 90) n.scrollIntoView({ block: "center" });
     }, 60);
   };
 
@@ -62,14 +67,18 @@
       h("div", { class: "lv-body" },
         !soon && before && before.units.length && cur === before ? h("p", { class: "small muted", style: "text-align:center" }, `Dica: termine o ${before.id} antes. Mas você pode fazer qualquer lição.`) : null,
         pathPicker(L, h("div", { class: "lv-path" },
-          h("div", { class: "lv-can" }, h("div", { class: "label" }, soon ? `No ${L.id}, você vai aprender a:` : `No fim do ${L.id}, você consegue:`), h("ul", {}, L.can.map((c) => h("li", {}, c)))),
-          L.units.map((u, i) => unitSection(u, i, nl)),
+          canList(soon ? `No ${L.id}, você vai aprender a…` : `No fim do ${L.id}, você consegue…`, L.can, soon),
+          soon ? null : h("div", { class: "units" }, L.units.map((u, i) => unitSection(u, i, nl))),
           soon ? h("div", { class: "lv-note" }, `🚧 O nível ${L.id} ainda está em construção.`)
             : L.partial ? h("div", { class: "lv-note" }, `🚧 Mais unidades do ${L.id} em breve.`) : null), done, lessons.length)));
     det.open = open;
-    det.addEventListener("toggle", () => saveOpen(L.id, det.open));
+    // só guarda quando é você que abre ou fecha
+    det.firstChild.addEventListener("click", () => saveOpen(L.id, !det.open));
     return det;
   }
+  // O que você aprende num nível ou caminho: fechado, para as lições virem logo.
+  const canList = (title, list, open) => h("details", { class: "lv-can", open: !!open },
+    h("summary", {}, h("span", {}, title), h("span", { class: "chev", "aria-hidden": "true", html: ICON.chev })), h("ul", {}, list.map((c) => h("li", {}, c))));
 
   // Um nível com caminhos opcionais ganha uma escolha no topo: a trilha principal ou um caminho opcional.
   function pathPicker(L, mainBox, done, total) {
@@ -105,37 +114,48 @@
           h("div", { style: "flex:1;min-width:0" }, h("div", { class: "label" }, `Caminho opcional · ${L.id}`), h("h2", {}, T.t)),
           h("span", { class: "lv-count" }, `${done}/${ls.length}`)),
         h("p", { class: "small" }, T.d),
-        h("p", { class: "small muted" }, `Não conta para completar o ${L.id} nem muda o nível da conversa com a IA. Faça como alternativa ou como reforço da trilha principal: as palavras vão para os seus cartões do mesmo jeito.`),
+        h("p", { class: "small muted" }, `É um reforço: não conta para completar o ${L.id}, mas as palavras vão para os seus cartões.`),
         h("span", { class: "bar lv-bar", role: "img", "aria-label": `${done} de ${ls.length} lições` }, h("i", { style: `width:${Math.round((done / ls.length) * 100)}%` }))),
-      h("div", { class: "lv-can" }, h("div", { class: "label" }, "Com este caminho, você aprende a:"), h("ul", {}, T.can.map((c) => h("li", {}, c)))),
-      T.units.map((u, i) => unitSection(u, i, tnl)));
+      canList("Com este caminho, você aprende a…", T.can),
+      h("div", { class: "units" }, T.units.map((u, i) => unitSection(u, i, tnl))));
   }
 
-  function unitSection(u, i, nl) {
-    const S = PT.S, done = u.lessons.filter(isDone).length;
-    const scenes = (u.scenes || []).map((id) => u.track.scenes.find((s) => s.id === id)).filter(Boolean);
-    // Uma unidade completa fica fechada: toque no título para abrir e praticar de novo.
-    const all = done === u.lessons.length;
-    return h(all ? "details" : "section", { class: "unit" + (all ? " unit-done" : ""), style: `--u:${u.c}` },
-      h(all ? "summary" : "div", { class: "unit-head" }, h("span", { class: "e", "aria-hidden": "true" }, u.e),
-        h("div", { style: "flex:1;min-width:0" }, h("div", { class: "label" }, u.track ? `${u.track.short} · Capítulo ${u.n} · ${done}/${u.lessons.length}` : `${u.lvl} · Unidade ${i + 1} · ${done}/${u.lessons.length}`), h("h2", {}, u.t),
-          u.d ? h("div", { class: "unit-d" }, u.d) : null),
-        all ? h("span", { class: "unit-check", "aria-label": "Unidade completa" }, "✓") : null,
-        all ? h("span", { class: "chev", "aria-hidden": "true", html: ICON.chev }) : null),
+  /* Uma unidade, de lições ou de sons: fechada é uma linha; aberta mostra o caminho. Só a unidade da sua próxima
+     lição vem aberta. O que você abre ou fecha vale enquanto o app está aberto (unitOpen).
+     o: { label, i, nextId, pick(l), extra } */
+  const unitOpen = new Map();
+  PT.unitBox = function (u, o) {
+    const n = u.lessons.length, done = u.lessons.filter(isDone).length, all = done === n;
+    const key = u.lessons[0].id, here = !all && u.lessons.some((l) => l.id === o.nextId);
+    const det = h("details", { class: "unit", style: `--u:${u.c}` },
+      h("summary", { class: "unit-head" }, h("span", { class: "e", "aria-hidden": "true" }, u.e),
+        h("span", { class: "unit-t" }, h("span", { class: "label" }, `${o.label} · ${done}/${n}`), h("h2", {}, u.t), u.d ? h("span", { class: "unit-d" }, u.d) : null),
+        all ? h("span", { class: "unit-check", role: "img", "aria-label": "Unidade completa" }, "✓") : null,
+        h("span", { class: "chev", "aria-hidden": "true", html: ICON.chev })),
       h("div", { class: "path" }, u.lessons.map((l, j) => {
-        const st = S.lessons[l.id] || {}, isNext = nl.id === l.id && !st.done;
-        const off = [0, 56, 0, -56][(j + i) % 4];
-        return h("button", { class: "node" + (st.done ? " done" : "") + (isNext ? " next" : ""), style: `transform:translateX(${off}px)`, onclick: () => lessonSheet(l, u) },
+        const st = PT.S.lessons[l.id] || {}, isNext = o.nextId === l.id && !st.done;
+        const off = [0, 56, 0, -56][(j + o.i) % 4];
+        return h("button", { class: "node" + (st.done ? " done" : "") + (isNext ? " next" : ""), type: "button", style: `transform:translateX(${off}px)`, onclick: () => o.pick(l) },
           isNext ? h("span", { class: "go" }, "Começar") : null,
           h("span", { class: "disc", "aria-hidden": "true" }, l.e),
           h("span", { class: "name" }, l.t),
           h("span", { class: "stars", "aria-label": st.done ? `${st.stars} estrelas` : "" }, st.done ? "★".repeat(st.stars) + "☆".repeat(3 - st.stars) : ""));
       })),
-      scenes.length ? h("div", { class: "unit-scenes" },
+      o.extra);
+    det.open = unitOpen.has(key) ? unitOpen.get(key) : here;
+    det.firstChild.addEventListener("click", () => unitOpen.set(key, !det.open));
+    return det;
+  };
+  function unitSection(u, i, nl) {
+    const scenes = (u.scenes || []).map((id) => u.track.scenes.find((s) => s.id === id)).filter(Boolean);
+    return PT.unitBox(u, {
+      label: u.track ? `Capítulo ${u.n}` : `Unidade ${i + 1}`, i, nextId: nl.id, pick: (l) => lessonSheet(l, u),
+      extra: scenes.length ? h("div", { class: "unit-scenes" },
         h("div", { class: "label" }, "🎭 Cenas para praticar com a IA"),
         scenes.map((s) => h("button", { class: "scene", onclick: () => PT.startChat(s.id, "trilha") },
           h("span", { class: "e", "aria-hidden": "true" }, s.e),
-          h("span", { class: "stack", style: "gap:4px" }, h("b", {}, s.t), h("span", { class: "small muted" }, `com ${s.who}`))))) : null);
+          h("span", { class: "stack", style: "gap:4px" }, h("b", {}, s.t), h("span", { class: "small muted" }, `com ${s.who}`))))) : null
+    });
   }
 
   function lessonSheet(l, u) {

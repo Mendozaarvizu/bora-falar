@@ -80,9 +80,9 @@
   };
 
   /* ---------- a aba ---------- */
+  const groupOpen = new Set(); // os grupos que você abriu continuam abertos quando você volta de um tema
   PT.views.estudo = function (root) {
     const seen = readSeen(), c = PT.gramCount();
-    const partsOpen = PT.GRAM.reduce((n, T) => n + open(T).length, 0), partsAll = PT.GRAM.reduce((n, T) => n + T.parts.length, 0);
     const found = h("div", { class: "stack", style: "gap:8px", hidden: true });
     const input = h("input", { class: "search", type: "search", enterkeyhint: "search", autocomplete: "off", spellcheck: "false", "aria-label": "Procurar nos sons e na gramática", placeholder: "Procurar: fiz, por ou para, nh…", value: keepQ });
     const home = h("div", { class: "stack", style: "gap:26px" });
@@ -102,21 +102,21 @@
           PT.rowBtn({ e: "🔤", t: "Guia dos sons", sub: "O AFI, as vogais, as nasais e as consoantes", go: () => PT.go("sons", "intro") }),
           PT.rowBtn({ e: "🌍", t: "Brasil × Portugal", sub: "As diferenças de pronúncia, lado a lado", go: () => PT.go("sons", "brpt") }))),
 
-      h("section", { class: "stack", style: "gap:14px" },
-        h("div", {},
-          h("div", { class: "row", style: "flex-wrap:nowrap;align-items:baseline" }, h("h2", { style: "flex:1" }, "Gramática"), h("span", { class: "lv-count" }, `${c.open}/${c.total} temas`)),
-          h("p", { class: "muted small" }, "Cada tema aparece quando você faz a lição da trilha principal que ensina aquilo, e ganha mais partes conforme você avança. Aqui a explicação é mais completa, com tabelas e mais exemplos."),
-          h("span", { class: "bar", style: "margin-top:10px", role: "img", "aria-label": `${partsOpen} de ${partsAll} partes liberadas` }, h("i", { style: `width:${Math.round((partsOpen / partsAll) * 100)}%` }))),
-        c.open === 0 ? h("div", { class: "lv-note" }, "Ainda não tem nada aqui. Faça a primeira lição da trilha e a gramática começa a aparecer.")
-          : null,
+      h("section", { class: "stack", style: "gap:8px" },
+        h("div", { class: "row", style: "flex-wrap:nowrap;align-items:baseline" }, h("h2", { style: "flex:1" }, "Gramática"), h("span", { class: "lv-count" }, `${c.open}/${c.total} temas`)),
+        h("p", { class: "muted small", style: "margin-bottom:4px" }, c.open ? "Cada tema abre quando você faz a lição da trilha principal que ensina aquilo." : "Ainda não tem nada aqui. Faça a primeira lição da trilha e a gramática começa a aparecer."),
         PT.GRAM_GROUPS.map(([gid, title]) => {
-          const ts = PT.GRAM.filter((T) => T.g === gid);
-          return h("div", { class: "stack", style: "gap:8px" },
-            h("div", { class: "label" }, title),
+          const ts = PT.GRAM.filter((T) => T.g === gid), n = ts.filter((T) => open(T).length).length;
+          const det = h("details", { class: "wgroup ggroup" },
+            h("summary", {},
+              h("span", { class: "stack", style: "gap:0;flex:1;min-width:0" }, h("h3", {}, title), h("small", { class: "muted" }, n === ts.length ? `${n} temas` : n ? `${n} de ${ts.length} temas` : `🔒 ${ts.length} temas`)),
+              ts.some((T) => fresh(T, seen).length) ? h("span", { class: "gnew" }, "Novo") : null,
+              h("span", { class: "chev", "aria-hidden": "true", html: ICON.chev })),
             ts.map((T) => card(T, seen)));
-        })),
-
-      h("p", { class: "small muted", style: "text-align:center" }, "A gramática acompanha a trilha principal. Os caminhos opcionais não liberam temas."));
+          det.open = groupOpen.has(gid);
+          det.firstChild.addEventListener("click", () => { if (det.open) groupOpen.delete(gid); else groupOpen.add(gid); });
+          return det;
+        })));
     search();
   };
 

@@ -122,32 +122,13 @@
   PT.soundLessons = lessons;
 
   PT.soundPath = function () {
-    const ls = lessons(), done = ls.filter(isDone).length, next = ls.find((l) => !isDone(l)) || {};
-    return h("div", { class: "stack", style: "gap:22px" },
-      h("section", { class: "panel stack", style: "gap:10px" },
-        h("div", { class: "row", style: "flex-wrap:nowrap;align-items:center" },
-          h("div", { style: "flex:1;min-width:0" }, h("div", { class: "label" }, "Pronúncia passo a passo"), h("h2", {}, "Trilha de sons")),
-          h("span", { class: "lv-count" }, `${done}/${ls.length}`)),
-        h("p", { class: "muted" }, "Cada lição ensina um som: você lê como fazer, treina o ouvido e depois grava a sua voz para comparar com o modelo. Primeiro o som do Brasil; a última lição de cada unidade mostra como é em Portugal."),
-        h("span", { class: "bar", role: "img", "aria-label": `${done} de ${ls.length} lições` }, h("i", { style: `width:${Math.round((done / ls.length) * 100)}%` })),
-        !PT.tts.ok ? h("p", { class: "small muted" }, "Este navegador não tem voz em português: os exercícios de ouvir ficam de fora.") : null,
-        PT.tts.ok && !hasPT() ? h("p", { class: "small muted" }, "🇵🇹 Sem uma voz de Portugal instalada (por exemplo, Joana), as lições “Em Portugal” mostram só a transcrição, sem áudio.") : null,
-        !micOk() ? h("p", { class: "small muted" }, "🎙 Não dá para gravar a sua voz aqui. As lições têm menos exercícios de fala e mais exercícios de ouvido.") : null),
-      PT.SOUND_UNITS.map((u, i) => {
-        const ud = u.lessons.filter(isDone).length;
-        return h("section", { class: "unit", style: `--u:${u.c}` },
-          h("div", { class: "unit-head" }, h("span", { class: "e", "aria-hidden": "true" }, u.e),
-            h("div", {}, h("div", { class: "label" }, `Sons · Unidade ${i + 1} · ${ud}/${u.lessons.length}`), h("h2", {}, u.t), h("div", { class: "unit-d" }, u.d))),
-          h("div", { class: "path" }, u.lessons.map((l, j) => {
-            const st = stOf(l), isNext = next.id === l.id;
-            const off = [0, 56, 0, -56][(j + i) % 4];
-            return h("button", { class: "node" + (st.done ? " done" : "") + (isNext ? " next" : ""), style: `transform:translateX(${off}px)`, onclick: () => sheet(l) },
-              isNext ? h("span", { class: "go" }, "Começar") : null,
-              h("span", { class: "disc", "aria-hidden": "true" }, l.e),
-              h("span", { class: "name" }, l.t),
-              h("span", { class: "stars", "aria-label": st.done ? `${st.stars} estrelas` : "" }, st.done ? "★".repeat(st.stars) + "☆".repeat(3 - st.stars) : ""));
-          })));
-      }),
+    const ls = lessons(), next = ls.find((l) => !isDone(l)) || {};
+    return h("div", { class: "stack" },
+      h("p", { class: "muted small" }, "Um som por lição: leia como fazer, treine o ouvido e grave a sua voz para comparar. A última lição de cada unidade mostra como é em Portugal."),
+      !PT.tts.ok ? h("p", { class: "small muted" }, "Este navegador não tem voz em português: os exercícios de ouvir ficam de fora.") : null,
+      PT.tts.ok && !hasPT() ? h("p", { class: "small muted" }, "🇵🇹 Sem uma voz de Portugal instalada (por exemplo, Joana), as lições “Em Portugal” ficam sem áudio.") : null,
+      !micOk() ? h("p", { class: "small muted" }, "🎙 Não dá para gravar a sua voz aqui. As lições têm menos exercícios de fala e mais exercícios de ouvido.") : null,
+      h("div", { class: "units" }, PT.SOUND_UNITS.map((u, i) => PT.unitBox(u, { label: `Unidade ${i + 1}`, i, nextId: next.id, pick: sheet }))),
       PT.SOUND_SOON.length ? h("div", { class: "lv-note" }, "🚧 Próximas unidades: " + PT.SOUND_SOON.map(([e, t]) => `${e} ${t}`).join(" · ")) : null);
   };
 

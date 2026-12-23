@@ -181,3 +181,19 @@ PT.IPA_WORDS = [
   ["mar", "ˈmah", "ˈmaɾ"], ["sol", "ˈsɔw", "ˈsɔɫ"], ["noite", "ˈnojtʃi", "ˈnojtɨ"], ["pequeno", "peˈkenu", "pɨˈkenu"],
   ["café", "kaˈfɛ", "kɐˈfɛ"], ["casa", "ˈkazɐ", "ˈkazɐ"], ["gente", "ˈʒẽtʃi", "ˈʒẽtɨ"], ["mesmo", "ˈmezmu", "ˈmeʒmu"]
 ];
+
+/* "Fale a diferença": pares para dizer em voz alta, com palavras comuns (o reconhecimento de fala precisa conhecê-las).
+   t = o que muda, a e b = como fazer a primeira e a segunda palavra de cada par */
+PT.SAY_PAIRS = [
+  { t: "R fraco × R forte", a: "Um toque só, rápido, da ponta da língua.", b: "Um sopro na garganta, como quem embaça um espelho. A língua não vibra.", ps: [["caro", "carro"], ["muro", "murro"], ["era", "erra"]] },
+  { t: "L × LH", a: "Só a ponta da língua encosta, atrás dos dentes.", b: "O meio da língua encosta no céu da boca.", ps: [["vela", "velha"], ["mala", "malha"], ["galo", "galho"], ["tela", "telha"], ["bola", "bolha"]] },
+  { t: "vogais × LH", a: "Duas vogais seguidas, “fi-u”: a língua não encosta em nada.", b: "O meio da língua encosta no céu da boca antes do “u”.", ps: [["fio", "filho"]] },
+  { t: "N × NH", a: "A ponta da língua encosta atrás dos dentes.", b: "É o “ñ” do espanhol, com o meio da língua.", ps: [["sono", "sonho"], ["mina", "minha"]] },
+  { t: "Z × S", a: "Ligue a voz: a garganta vibra, como uma abelha.", b: "Sem voz, só o ar, como uma cobra.", ps: [["casa", "caça"], ["doze", "doce"], ["rosa", "roça"]] },
+  { t: "CH × J", a: "Só o ar, como quem pede silêncio: “shhh”. Sem “t” na frente.", b: "O mesmo gesto do “shhh”, com a garganta vibrando.", ps: [["chá", "já"], ["chato", "jato"], ["queixo", "queijo"]] },
+  { t: "AU × ÃO", a: "O ar sai só pela boca.", b: "O ar sai também pelo nariz, desde o começo, e a boca não fecha no final.", ps: [["pau", "pão"], ["mau", "mão"], ["sal", "são"]] },
+  { t: "vogal oral × nasal", a: "O ar sai só pela boca.", b: "A vogal sai também pelo nariz, sem parar no “n” nem no “m”.", ps: [["mudo", "mundo"], ["lido", "lindo"], ["vi", "vim"], ["mato", "manto"], ["tapa", "tampa"]] },
+  { t: "vogal aberta × fechada", a: "Desça o queixo e abra mais a boca.", b: "Boca mais fechada, como a vogal do espanhol.", ps: [["avó", "avô"], ["vovó", "vovô"], ["céu", "seu"], ["mel", "meu"], ["sol", "sou"]] },
+  { t: "onde cai a força", a: "A última sílaba é fraca e curta.", b: "A força cai na última sílaba.", ps: [["metro", "metrô"], ["falo", "falou"], ["moro", "morou"], ["sabia", "sabiá"]] },
+  { t: "com L × sem L", a: "O L vira um “u” curto: arredonde os lábios no fim da sílaba.", b: "A vogal fica sozinha, sem o “u”.", ps: [["sol", "só"], ["alto", "ato"], ["volta", "vota"]] }
+];

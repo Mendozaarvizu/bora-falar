@@ -478,12 +478,27 @@ details.unit:not([open]) { gap: 0; }
 .gcard.locked b { color: var(--ink-2); }
 .gcard.locked .e { font-size: 1.15rem; opacity: .7; }
 .gnew { flex: none; background: var(--accent); color: var(--on-accent); font-size: .68rem; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; padding: 2px 8px; border-radius: 999px; }
-.gpart { gap: 14px; }
+.gpart { gap: 14px; scroll-margin-top: 92px; }
+.gpart.found { border-color: var(--accent); }
+.search { width: 100%; padding: 13px 16px; border-radius: 14px; border: 1px solid var(--line); background: var(--surface); font-size: 1rem; }
+.gcard mark { background: none; color: var(--accent); font-weight: 800; }
+.glinks { display: flex; flex-wrap: wrap; gap: 8px; }
+.glink { display: inline-flex; align-items: center; gap: 8px; text-align: left; padding: 9px 13px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface); font-weight: 700; font-size: .92rem; line-height: 1.25; }
+.glink:hover { border-color: var(--ink-3); }
 .gtable-wrap { overflow-x: auto; margin-inline: -4px; padding-inline: 4px; }
 .gtable { border-collapse: collapse; width: 100%; font-size: .95rem; }
 .gtable th, .gtable td { text-align: left; padding: 7px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
 .gtable thead th { font-size: .72rem; letter-spacing: .06em; text-transform: uppercase; color: var(--ink-3); font-weight: 800; white-space: nowrap; }
 .gtable tbody th { font-weight: 700; color: var(--ink-2); white-space: nowrap; }
+@media (max-width: 560px) {
+  .gtable-wrap { margin-inline: -8px; padding-inline: 0; }
+  .gtable { font-size: .87rem; }
+  .gtable th, .gtable td { padding: 7px 5px; }
+  .gtable th:first-child, .gtable td:first-child { padding-left: 8px; }
+  .gtable thead th { letter-spacing: 0; white-space: normal; vertical-align: bottom; }
+  .gtable tbody th { white-space: normal; }
+  .gtable th:first-child { position: sticky; left: 0; background: var(--surface); }
+}
 .gtable tbody tr:last-child th, .gtable tbody tr:last-child td { border-bottom: 0; }
 .gex { display: flex; align-items: center; gap: 10px; }
 .gex .speak { width: 34px; height: 34px; }
@@ -568,5 +583,6 @@ details.unit:not([open]) { gap: 0; }
 <script charset="utf-8" src="escuta.js"></script>
 <script charset="utf-8" src="tutor.js"></script>
 <script charset="utf-8" src="voz.js"></script>
+<script charset="utf-8" src="pares.js"></script>
 <script charset="utf-8" src="music.js"></script>
 <script charset="utf-8" src="chat.js"></script>

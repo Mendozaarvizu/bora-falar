@@ -289,31 +289,48 @@
     const own = shuffle(mine).slice(0, Math.min(mine.length, n - 3));
     return shuffle([...own, ...shuffle(PT.PHRASES).slice(0, n - own.length)]);
   }
+  // Um par em "Meus erros": a ordem das duas palavras não importa.
+  PT.pairKey = (a, b) => `p:${[a, b].sort().join("|")}`;
+  // O par guardado numa chave, com a dica do que muda: [a, b, dica]
+  PT.pairOf = function (key) {
+    const [a, b] = key.slice(2).split("|");
+    if (!a || !b) return null;
+    const known = pairPool().find((p) => PT.pairKey(p[0], p[1]) === key);
+    const L = known ? null : PT.SOUND_UNITS.flatMap((u) => u.lessons).find((l) => (l.pairs || []).some((p) => PT.pairKey(p[0], p[1]) === key));
+    return known || [a, b, L ? L.t : ""];
+  };
+  // Mostra "Qual você ouviu?" para um par. finish(ok, linhas) devolve a barra de resposta.
+  PT.pairAsk = function ({ p: [a, b, hint], target }, body, st, finish) {
+    const word = [a, b][target], long = Math.max(a.length, b.length) > 10;
+    let answered = false;
+    const opts = [a, b].map((w) => h("button", { class: "opt", type: "button", style: `justify-content:center;text-align:center;font-size:${long ? 1.1 : 1.5}rem;font-weight:700;min-height:84px` }, w));
+    const choose = (i) => {
+      if (answered || !opts[i]) return;
+      answered = true;
+      const ok = i === target;
+      opts.forEach((o, j) => { o.disabled = true; if (j === target) o.classList.add("right"); else if (j === i) o.classList.add("wrong"); });
+      body.append(finish(ok, h("div", { class: "stack", style: "gap:8px" },
+        hint ? h("p", {}, "A diferença: ", h("strong", {}, hint)) : null,
+        h("div", { class: "row" }, [a, b].map((w) => h("button", { class: "say", type: "button", "data-say": w, html: ICON.speak + PT.esc(w) }))))));
+    };
+    opts.forEach((o, i) => (o.onclick = () => choose(i)));
+    st.onNum = (n) => choose(n - 1);
+    PT.speakSoon(word);
+    body.append(h("div", { class: "prompt" }, "Qual você ouviu?"),
+      h("div", { class: "row", style: "justify-content:center;gap:16px" }, PT.speakBtn(word, { lg: true }), PT.speakBtn(word, { slow: true })),
+      h("div", { class: "grid2" }, opts));
+  };
   PT.startPairs = function () {
     runSession({
       title: "Pares mínimos", back: "ouvir",
       make: () => shuffle(pairPool()).slice(0, 10).map((p) => ({ p, target: Math.random() < 0.5 ? 0 : 1 })),
+      summary: (st, items) => h("p", { class: "muted" }, `${st.ok} de ${items.length} certos.` + (st.ok < items.length ? " Os pares que você errou foram para “Meus erros”, na tela inicial." : "")),
       render(it, body, done, st) {
-        const [a, b, hint] = it.p, word = it.p[it.target];
-        let answered = false;
-        const opts = [a, b].map((w, i) => h("button", { class: "opt", style: "justify-content:center;font-size:1.5rem;font-weight:700;min-height:84px" }, w));
-        const choose = (i) => {
-          if (answered) return;
-          answered = true;
-          const ok = i === it.target;
-          opts.forEach((o, j) => { o.disabled = true; if (j === it.target) o.classList.add("right"); else if (j === i) o.classList.add("wrong"); });
-          if (ok) { PT.S.stats.listenOk++; PT.gain(3, { o: 1 }); } else PT.gain(0, { o: 1 });
-          body.append(feedbackBar(ok, h("div", { class: "stack", style: "gap:8px" },
-            h("p", {}, "A diferença: ", h("strong", {}, hint)),
-            h("div", { class: "row" }, h("button", { class: "say", "data-say": a, html: ICON.speak + PT.esc(a) }), h("button", { class: "say", "data-say": b, html: ICON.speak + PT.esc(b) }))),
-            () => done({ ok, xp: ok ? 3 : 0 }), st));
-        };
-        opts.forEach((o, i) => (o.onclick = () => choose(i)));
-        st.onNum = (n) => n <= 2 && choose(n - 1);
-        PT.speakSoon(word);
-        body.append(h("div", { class: "prompt" }, "Qual você ouviu?"),
-          h("div", { class: "row", style: "justify-content:center;gap:16px" }, PT.speakBtn(word, { lg: true }), PT.speakBtn(word, { slow: true })),
-          h("div", { class: "grid2" }, opts));
+        PT.pairAsk(it, body, st, (ok, lines) => {
+          if (ok) PT.S.stats.listenOk++; else PT.mistakes.add(PT.pairKey(it.p[0], it.p[1]));
+          PT.gain(ok ? 3 : 0, { o: 1 });
+          return feedbackBar(ok, lines, () => done({ ok, xp: ok ? 3 : 0 }), st);
+        });
       }
     });
   };
@@ -396,7 +413,8 @@
         h("button", { class: "tile", onclick: PT.startPairs, disabled: !tts.ok }, h("span", { class: "e" }, "👂"), h("b", {}, "Pares mínimos"), h("span", { class: "small muted" }, "avó ou avô? pão ou pau?")),
         h("button", { class: "tile", onclick: PT.startDictation, disabled: !tts.ok }, h("span", { class: "e" }, "✍️"), h("b", {}, "Ditado"), h("span", { class: "small muted" }, "Ouça frases e escreva")),
         h("button", { class: "tile", onclick: PT.startRepeat, disabled: !tts.ok }, h("span", { class: "e" }, "🗣️"), h("b", {}, "Repita comigo"), h("span", { class: "small muted" }, "Frases do dia a dia em voz alta")),
-        h("div", { class: "tile", style: "cursor:default" }, h("span", { class: "e" }, "🎚️"), h("b", {}, "Velocidade"), h("span", { class: "small muted" }, "Todo áudio tem um botão de tartaruga para ouvir devagar."))),
+        h("button", { class: "tile", onclick: PT.startSayPairs, disabled: !PT.canListen() }, h("span", { class: "e" }, "🎯"), h("b", {}, "Fale a diferença"), h("span", { class: "small muted" }, PT.canListen() ? "Diga carro. O app ouviu carro ou caro?" : "Precisa do Chrome e do microfone"))),
+      h("p", { class: "small muted" }, "Todo áudio tem um botão de tartaruga para ouvir devagar."),
       h("p", { class: "small muted" }, PT.canListen() ? "No “Repita comigo”, toque em Falar e o app mostra as palavras que entendeu." : "Neste aparelho o app não consegue ouvir a sua fala. No “Repita comigo”, você fala em voz alta e dá a sua própria nota."),
       h("p", { class: "small muted" }, "Procurando o Laboratório de sons? Ele agora fica na aba ", h("button", { class: "link", onclick: () => PT.go("estudo") }, "Sons e gramática"), ".")
     ));

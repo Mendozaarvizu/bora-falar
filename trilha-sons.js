@@ -114,6 +114,9 @@
     return { can, start, play, stopPlay, close, get busy() { return !!live; } };
   })();
   PT.rec = Rec;
+  // Sem microfone (ou com ele bloqueado), as lições trocam parte dos exercícios de fala por exercícios de ouvido.
+  let micOff = false;
+  const micOk = () => Rec.can() && !micOff;
 
   /* ---------- trilha ---------- */
   PT.soundCard = function () {
@@ -137,7 +140,7 @@
         h("span", { class: "bar", role: "img", "aria-label": `${done} de ${ls.length} lições` }, h("i", { style: `width:${Math.round((done / ls.length) * 100)}%` })),
         !PT.tts.ok ? h("p", { class: "small muted" }, "Este navegador não tem voz em português: os exercícios de ouvir ficam de fora.") : null,
         PT.tts.ok && !hasPT() ? h("p", { class: "small muted" }, "🇵🇹 Sem uma voz de Portugal instalada (por exemplo, Joana), as lições “Em Portugal” mostram só a transcrição, sem áudio.") : null,
-        !Rec.can() ? h("p", { class: "small muted" }, "🎙 Não dá para gravar a voz neste navegador. Nos exercícios de fala, ouça o modelo e repita em voz alta.") : null),
+        !micOk() ? h("p", { class: "small muted" }, "🎙 Não dá para gravar a sua voz aqui. As lições têm menos exercícios de fala e mais exercícios de ouvido.") : null),
       PT.SOUND_UNITS.map((u, i) => {
         const ud = u.lessons.filter(isDone).length;
         return h("section", { class: "unit", style: `--u:${u.c}` },
@@ -157,7 +160,7 @@
   };
 
   function sheet(l) {
-    const st = stOf(l), says = l.say.length;
+    const st = stOf(l), fala = l.pt && !hasPT() ? "" : micOk() ? ` e ${l.say.length} gravações da sua voz` : " e 2 falas para repetir";
     const close = PT.modal(h("div", { class: "stack", style: `--u:${l.unit.c}` },
       h("div", { class: "row" },
         h("span", { style: "font-size:2.6rem;line-height:1" }, l.e),
@@ -165,12 +168,30 @@
         h("button", { class: "icon-btn", "aria-label": "Fechar", html: ICON.close, onclick: () => close() })),
       h("div", { class: "sym-big", style: "text-align:left;font-size:1.9rem" }, l.sym),
       st.done ? h("p", { class: "muted" }, `${"★".repeat(st.stars)}${"☆".repeat(3 - st.stars)} · feita ${st.done}× · praticar de novo vale XP.`)
-        : h("p", { class: "muted" }, l.pt ? `Explicação, exercícios de Brasil × Portugal e ${says} gravações da sua voz.` : `Explicação, exercícios de ouvido e ${says} gravações da sua voz.`),
+        : h("p", { class: "muted" }, `Explicação, exercícios de ${l.pt ? "Brasil × Portugal" : "ouvido"}${fala}.`),
       h("button", { class: "btn block", onclick: () => { close(); PT.startSound(l.id); } }, st.done ? "Praticar de novo" : "Começar")));
   }
 
+  PT.soundSheet = sheet;
+
   /* ---------- exercícios ---------- */
   const take = (arr, n) => { const out = []; let pool = []; while (out.length < n && arr.length) { if (!pool.length) pool = shuffle(arr); out.push(pool.pop()); } return out; };
+  // Exercícios a mais, no lugar das falas que não dá para gravar. used: palavras que já apareceram.
+  function extra(L, n, used) {
+    if (L.pt) return take(shuffle(L.where).sort((a, b) => used.has(a[0]) - used.has(b[0])).slice(0, n), n).map((w) => ({ type: "earwhere", w, side: Math.random() < 0.5 ? 1 : 2 }));
+    const audio = PT.tts.ok, out = [];
+    if (L.hide && !audio) return out;
+    if (audio) { const p = pick(L.pairs); out.push({ type: "which", p, target: Math.random() < 0.5 ? 0 : 1 }); }
+    take(L.cats, n - out.length).forEach((cat) => { const free = cat.words.filter((w) => !used.has(w)), word = pick(free.length ? free : cat.words); used.add(word); out.push({ type: "sort", cat, word }); });
+    return shuffle(out);
+  }
+  const usedIn = (items) => new Set(items.map((x) => x.word || (x.type === "where" || x.type === "ptpick" || x.type === "earwhere" ? x.w[0] : null)).filter(Boolean));
+  // Com microfone, todas as falas. Sem ele, só uma palavra e a frase; as outras duas viram exercícios de ouvido.
+  function speaking(L, items) {
+    if (micOk()) return L.say.map((text) => ({ type: "say", text }));
+    const two = [L.say[0], L.say[L.say.length - 1]].map((text) => ({ type: "say", text }));
+    return [...extra(L, L.say.length - 2, usedIn(items)), ...two];
+  }
   function build(L) {
     const items = [{ type: "intro" }];
     const audio = PT.tts.ok;
@@ -178,7 +199,7 @@
       const ws = shuffle(L.where);
       ws.slice(0, 5).forEach((w) => items.push({ type: "where", w, side: Math.random() < 0.5 ? 1 : 2 }));
       ws.slice(5, 8).forEach((w) => items.push({ type: "ptpick", w }));
-      if (hasPT()) L.say.forEach((text) => items.push({ type: "say", text }));
+      if (hasPT()) items.push(...speaking(L, items));
       return items;
     }
     const ear = [];
@@ -192,15 +213,55 @@
     items.push(...shuffle(ear));
     const ws = shuffle(L.ipa);
     items.push({ type: "ipa", mode: "read", w: ws[0] }, { type: "ipa", mode: audio ? "hear" : "read", w: ws[1] });
-    L.say.forEach((text) => items.push({ type: "say", text }));
+    items.push(...speaking(L, items));
     return items;
   }
+
+  // Pergunta de escolha: marca certo ou errado. finish(ok) devolve a barra de resposta.
+  function choice(q, body, st, finish) {
+    let answered = false;
+    const btns = q.labels.map((lab, i) => h("button", { class: "opt" + (q.ipa ? " ipa" : ""), type: "button", style: q.center ? "justify-content:center;text-align:center;font-weight:700;min-height:66px" : null },
+      q.center ? null : h("span", { class: "k" }, i + 1), lab));
+    const choose = (i) => {
+      if (answered || !btns[i]) return;
+      answered = true;
+      btns.forEach((b, j) => { b.disabled = true; if (j === q.answer) b.classList.add("right"); else if (j === i) b.classList.add("wrong"); });
+      body.append(finish(i === q.answer));
+    };
+    btns.forEach((b, i) => (b.onclick = () => choose(i)));
+    st.onNum = (n) => choose(n - 1);
+    body.append(h("div", { class: "prompt" }, q.prompt), ...(q.head || []), h("div", { class: q.grid ? "grid2" : "opts" }, btns));
+  }
+  // "Que som tem esta palavra?", com a voz do Brasil
+  function sortQ(L, cat, w) {
+    const long = w.includes(" "), chip = () => (PT.tts.ok ? h("button", { class: "say", type: "button", "data-say": w, html: ICON.speak + PT.esc(w) }) : h("strong", {}, w));
+    return {
+      prompt: L.q || "Que som tem a sílaba forte?", ear: true, miss: `z:${L.id}:${w}`,
+      // L.hide: a resposta estaria na escrita (ex.: o ponto de interrogação), então só o áudio aparece
+      head: [L.hide ? h("div", { class: "row", style: "justify-content:center;gap:16px" }, PT.speakBtn(w, { lg: true }), PT.speakBtn(w, { slow: true }))
+        : h("div", { class: "row", style: "justify-content:center" }, h("div", { class: "word-hero", style: long ? "font-size:1.6rem" : null }, w), PT.tts.ok ? PT.speakBtn(w) : null, PT.tts.ok ? PT.speakBtn(w, { slow: true }) : null)],
+      labels: L.cats.map((c) => h("span", {}, h("span", { class: "ipa", style: "font-weight:700" }, c.label), h("span", { class: "small muted" }, "  " + c.hint))),
+      answer: L.cats.indexOf(cat),
+      after: () => h("p", {}, chip(), " → ", h("strong", { class: "ipa" }, cat.label), ` (${cat.hint})`)
+    };
+  }
+  // Para "Meus erros": a pergunta de uma palavra que você errou numa lição de som.
+  PT.soundQuestion = function (id, w) {
+    const L = lessons().find((l) => l.id === id), cat = L && (L.cats || []).find((c) => c.words.includes(w));
+    return cat ? { L, cat, w } : null;
+  };
+  PT.soundAsk = function ({ L, cat, w }, body, st, finish) {
+    const q = sortQ(L, cat, w);
+    PT.speakSoon(w);
+    body.append(h("div", { class: "small muted" }, `Da trilha de sons: “${L.t}”`));
+    choice(q, body, st, (ok) => finish(ok, h("div", { class: "stack", style: "gap:6px" }, q.after())));
+  };
 
   PT.startSound = function (id) {
     const L = lessons().find((l) => l.id === id);
     if (!L) return;
     const prev = stOf(L), practice = !!prev.done, pt = !!L.pt;
-    const score = { n: 0, ok: 0, rec: 0 };
+    const score = { n: 0, ok: 0, rec: 0, kept: 0 };
     let alive = true, result = null;
     const ipaOf = {};
     (L.ipa || []).forEach(([w, i]) => (ipaOf[w] = i));
@@ -225,26 +286,15 @@
         h("div", {}, h("span", { class: "small" }, "🇧🇷 Brasil"), h("span", { class: "ipa" }, `[${br}]`), PT.tts.ok ? h("button", { class: "say", type: "button", "data-say": w, html: ICON.speak + "ouvir" }) : null),
         h("div", {}, h("span", { class: "small" }, "🇵🇹 Portugal"), h("span", { class: "ipa" }, `[${p}]`), hasPT() ? h("button", { class: "say", type: "button", "data-say-pt": w, html: ICON.speak + "ouvir" }) : null)));
 
-    // pergunta de escolha: marca certo/errado, dá XP e mostra a explicação
-    function ask(body, done, st, q) {
-      let answered = false;
-      const btns = q.labels.map((lab, i) => h("button", { class: "opt" + (q.ipa ? " ipa" : ""), type: "button", style: q.center ? "justify-content:center;text-align:center;font-weight:700;min-height:66px" : null },
-        q.center ? null : h("span", { class: "k" }, i + 1), lab));
-      const choose = (i) => {
-        if (answered || !btns[i]) return;
-        answered = true;
-        const ok = i === q.answer;
-        btns.forEach((b, j) => { b.disabled = true; if (j === q.answer) b.classList.add("right"); else if (j === i) b.classList.add("wrong"); });
-        score.n++; if (ok) score.ok++;
-        PT.S.stats.answers++; if (ok) PT.S.stats.correct++;
-        if (ok && q.ear) PT.S.stats.listenOk = (PT.S.stats.listenOk || 0) + 1;
-        PT.gain(ok ? 2 : 0, { o: 1 });
-        body.append(PT.feedbackBar(ok, q.after(), () => done({ ok, xp: ok ? 2 : 0 }), st));
-      };
-      btns.forEach((b, i) => (b.onclick = () => choose(i)));
-      st.onNum = (n) => choose(n - 1);
-      body.append(h("div", { class: "prompt" }, q.prompt), ...(q.head || []), h("div", { class: q.grid ? "grid2" : "opts" }, btns));
-    }
+    // Pergunta de uma lição: conta para as estrelas, dá XP e guarda o erro (q.miss) em "Meus erros".
+    const ask = (body, done, st, q) => choice(q, body, st, (ok) => {
+      score.n++; if (ok) score.ok++;
+      PT.S.stats.answers++; if (ok) PT.S.stats.correct++;
+      if (ok && q.ear) PT.S.stats.listenOk = (PT.S.stats.listenOk || 0) + 1;
+      if (!ok && q.miss) { PT.mistakes.add(q.miss); score.kept++; }
+      PT.gain(ok ? 2 : 0, { o: 1 });
+      return PT.feedbackBar(ok, q.after(), () => done({ ok, xp: ok ? 2 : 0 }), st);
+    });
 
     const RENDER = {
       intro(it, body, done, st) {
@@ -260,7 +310,7 @@
         const [a, b] = it.p, target = it.p[it.target];
         PT.speakSoon(target);
         ask(body, done, st, {
-          prompt: "Qual das duas você ouviu?", ear: true, center: true, grid: true,
+          prompt: "Qual das duas você ouviu?", ear: true, miss: PT.pairKey(a, b), center: true, grid: true,
           head: [listenRow(target)], labels: [a, b], answer: it.target,
           after: () => h("p", {}, "Era ", sayChip(target), ". Compare: ", sayChip(a), " × ", sayChip(b))
         });
@@ -271,24 +321,15 @@
         const t = setTimeout(() => { if (alive && st.i === it.at) seq(); }, 300);
         it.at = st.i;
         ask(body, done, st, {
-          prompt: "As duas palavras são iguais ou diferentes?", ear: true, center: true, grid: true,
+          prompt: "As duas palavras são iguais ou diferentes?", ear: true, miss: PT.pairKey(...it.p), center: true, grid: true,
           head: [h("div", { class: "row", style: "justify-content:center" }, playBtn(seq, { lg: true }))],
           labels: ["Iguais", "Diferentes"], answer: x === y ? 0 : 1,
           after: () => { clearTimeout(t); return h("p", {}, x === y ? "Foi a mesma palavra duas vezes: " : "Foram duas palavras: ", sayChip(x), x === y ? null : " × ", x === y ? null : sayChip(y)); }
         });
       },
       sort(it, body, done, st) {
-        const w = it.word;
-        if (PT.tts.ok) PT.speakSoon(w);
-        const long = w.includes(" ");
-        ask(body, done, st, {
-          prompt: L.q || "Que som tem a sílaba forte?", ear: true,
-          // L.hide: a resposta estaria na escrita (ex.: o ponto de interrogação), então só o áudio aparece
-          head: [L.hide ? listenRow(w) : h("div", { class: "row", style: "justify-content:center" }, h("div", { class: "word-hero", style: long ? "font-size:1.6rem" : null }, w), PT.tts.ok ? playBtn(() => say(w)) : null, PT.tts.ok ? playBtn(() => say(w, { slow: true }), { slow: true }) : null)],
-          labels: L.cats.map((c) => h("span", {}, h("span", { class: "ipa", style: "font-weight:700" }, c.label), h("span", { class: "small muted" }, "  " + c.hint))),
-          answer: L.cats.indexOf(it.cat),
-          after: () => h("p", {}, sayChip(w), " → ", h("strong", { class: "ipa" }, it.cat.label), ` (${it.cat.hint})`)
-        });
+        if (PT.tts.ok) PT.speakSoon(it.word);
+        ask(body, done, st, sortQ(L, it.cat, it.word));
       },
       ipa(it, body, done, st) {
         const [w, ipa] = it.w, read = it.mode === "read";
@@ -309,6 +350,18 @@
           labels: ["🇧🇷 Brasil", "🇵🇹 Portugal"], answer: it.side - 1, after: () => both(it.w)
         });
       },
+      // A mesma palavra na voz do Brasil ou de Portugal: de onde é? (só com as duas vozes)
+      earwhere(it, body, done, st) {
+        const w = it.w[0], pt = it.side === 2;
+        const play = (slow) => PT.speak(w, { pt, slow });
+        it.at = st.i;
+        setTimeout(() => { if (alive && st.i === it.at) play(); }, 300);
+        ask(body, done, st, {
+          prompt: "Quem falou: Brasil ou Portugal?", ear: true, center: true, grid: true,
+          head: [h("div", { style: "text-align:center;padding:6px 0" }, h("div", { class: "word-hero" }, w)), h("div", { class: "row", style: "justify-content:center;gap:16px" }, playBtn(() => play(), { lg: true }), playBtn(() => play(true), { slow: true }))],
+          labels: ["🇧🇷 Brasil", "🇵🇹 Portugal"], answer: it.side - 1, after: () => both(it.w)
+        });
+      },
       ptpick(it, body, done, st) {
         const [w, br, p] = it.w, opts = shuffle([br, p]);
         ask(body, done, st, {
@@ -317,7 +370,7 @@
           labels: opts.map((x) => `[${x}]`), answer: opts.indexOf(p), after: () => both(it.w)
         });
       },
-      say(it, body, done, st) {
+      say(it, body, done, st, items) {
         const text = it.text, long = text.includes(" "), ipa = ipaOf[text];
         let mine = null, rec = null, timer = 0, busy = false;
         const status = h("div", { class: "rec-status", "aria-live": "polite" });
@@ -371,6 +424,15 @@
           } catch (e) {
             busy = false; rec = null;
             const n = e && e.name;
+            // O microfone não abriu: das falas que faltam fica só a última, e as outras viram exercícios de ouvido.
+            if (n === "NotAllowedError" || n === "SecurityError" || n === "NotFoundError") {
+              micOff = true;
+              const rest = items.slice(st.i + 1).filter((x) => x.type === "say");
+              if (rest.length > 1) {
+                const keep = rest[rest.length - 1];
+                items.splice(st.i + 1, items.length, ...extra(L, rest.length - 1, usedIn(items)), keep);
+              }
+            }
             noMic(n === "NotAllowedError" || n === "SecurityError" ? "🎙 O microfone está bloqueado para esta página, então não dá para gravar. Ouça o modelo e repita em voz alta."
               : n === "NotFoundError" ? "🎙 Não encontrei um microfone neste aparelho. Ouça o modelo e repita em voz alta."
               : `🎙 Não consegui gravar aqui${n ? ` (${n})` : ""}. Ouça o modelo e repita em voz alta.`);
@@ -392,7 +454,7 @@
           h("div", { class: "rec" }, recBtn, meter, status, h("div", { class: "rec-row" }, mineBtn, cmpBtn)),
           h("p", { class: "small muted", style: "text-align:center" }, "Você é o juiz: ouça as duas vozes e decida. A gravação fica só neste aparelho e some quando você continua."),
           h("div", { class: "feedback" }, h("div", { class: "row", style: "flex-wrap:nowrap" }, more, good), skip));
-        if (!Rec.can()) noMic("🎙 Não dá para gravar neste navegador. Ouça o modelo e repita em voz alta.");
+        if (!micOk()) noMic(micOff ? "🎙 Sem microfone: ouça o modelo e repita em voz alta." : "🎙 Não dá para gravar neste navegador. Ouça o modelo e repita em voz alta.");
         else status.textContent = "Ouça o modelo e toque em Gravar.";
       }
     };
@@ -418,7 +480,7 @@
         const nl = lessons().find((l) => !isDone(l));
         return h("div", { class: "stack", style: "width:100%;gap:14px;align-items:center" },
           h("div", { class: "stars-big", "aria-label": `${result.stars} de 3 estrelas` }, [1, 2, 3].map((n) => h("span", { class: n <= result.stars ? "" : "off" }, "⭐"))),
-          h("p", { class: "muted" }, `${score.ok} de ${score.n} certos${score.rec ? ` · ${score.rec} ${score.rec === 1 ? "gravação" : "gravações"} da sua voz` : ""}.`),
+          h("p", { class: "muted" }, `${score.ok} de ${score.n} certos${score.rec ? ` · ${score.rec} ${score.rec === 1 ? "gravação" : "gravações"} da sua voz` : ""}.${score.kept ? " Os sons que você errou foram para “Meus erros”." : ""}`),
           nl ? h("button", { class: "btn block", onclick: () => PT.startSound(nl.id) }, `Próxima: ${nl.t}`) : null);
       }
     });

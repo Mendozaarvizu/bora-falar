@@ -140,7 +140,8 @@
       st.done ? h("p", { class: "muted" }, `${"★".repeat(st.stars)}${"☆".repeat(3 - st.stars)} · feita ${st.done}× · praticar de novo vale XP.`) : h("p", { class: "muted" }, "Explicação, 8 palavras novas e cerca de 20 exercícios: primeiro de escolher, depois de escrever e de falar, com algumas palavras de lições anteriores."),
       h("div", { class: "words" }, l.v.map((v) => h("span", { class: "wchip" }, h("span", {}, v[1]), v[0]))),
       h("button", { class: "btn block", onclick: () => { close(); PT.startLesson(l.id); } }, st.done ? "Praticar de novo" : "Começar"),
-      st.done ? h("button", { class: "btn ghost block", onclick: () => { close(); PT.startLesson(l.id, { explain: true }); } }, "📖 Rever a explicação") : null
+      st.done ? h("button", { class: "btn ghost block", onclick: () => { close(); PT.startLesson(l.id, { explain: true }); } }, "📖 Rever a explicação") : null,
+      st.done ? PT.gramLinks(l.id, "📘 Na gramática", (x) => { close(); PT.go("gram", PT.gramPartArg(x)); }) : null
     ));
   }
 
@@ -402,14 +403,17 @@
 
   /* ---------- meus erros ----------
      O que você erra nas lições (e na prática da gramática) fica guardado em PT.S.mistakes:
-     "w:<lição>:<palavra>", "s:<lição>:<nº da frase>" ou "g:<tema>:<nº da pergunta>" → { t: quando, ok: 1 se já resolveu }.
-     Um erro sai da lista quando você acerta na sessão "Meus erros". */
+     "w:<lição>:<palavra>", "s:<lição>:<nº da frase>", "g:<tema>:<nº da pergunta>",
+     "p:<palavra>|<palavra>" (par que você confundiu de ouvido) ou "z:<lição de som>:<palavra>" (que som tem?)
+     → { t: quando, ok: 1 se já resolveu }.
+     Um erro sai da lista quando você acerta na sessão "Meus erros" (um par, só com dois acertos: um pode ser sorte). */
   const M = () => (PT.S.mistakes = PT.S.mistakes || {});
   PT.mistakes = {
     add(key) { M()[key] = { t: Date.now() }; PT.save(); },
     resolve(key) { M()[key] = { t: Date.now(), ok: 1 }; PT.save(); },
     drop(key) { delete M()[key]; },
-    pending() { return Object.entries(M()).filter(([, m]) => !m.ok).sort((a, b) => a[1].t - b[1].t).map(([k]) => k); },
+    // os de ouvido só contam se este aparelho tem voz
+    pending() { return Object.entries(M()).filter(([k, m]) => !m.ok && (PT.tts.ok || !/^[pz]:/.test(k))).sort((a, b) => a[1].t - b[1].t).map(([k]) => k); },
     // os resolvidos ficam um tempo (para outro aparelho saber) e depois somem
     prune() { const old = Date.now() - 30 * 864e5; for (const [k, m] of Object.entries(M())) if (m.ok && m.t < old) delete M()[k]; }
   };
@@ -419,10 +423,22 @@
   }
   // Transforma os erros guardados em exercícios. Palavras voltam como "escreva a palavra"; frases, como completar ou montar.
   function mistakeItems(max = 12) {
-    const lessons = PT.allLessons(), out = [];
+    const lessons = PT.allLessons(), out = [], again = [];
     for (const key of PT.mistakes.pending()) {
-      if (out.length >= max) break;
+      if (out.length + again.length >= max) break;
       const [kind, id, ...r] = key.split(":"), rest = r.join(":");
+      if (kind === "p") {
+        const p = PT.pairOf(key);
+        if (!p) { PT.mistakes.drop(key); continue; }
+        // duas vezes na mesma sessão, a segunda no fim
+        [out, again].forEach((list) => list.push({ type: "pair", p, target: Math.random() < 0.5 ? 0 : 1, key }));
+        continue;
+      }
+      if (kind === "z") {
+        const q = PT.soundQuestion(id, rest);
+        if (q) out.push({ type: "sound", q, key }); else PT.mistakes.drop(key);
+        continue;
+      }
       if (kind === "g") {
         const q = PT.gramQuestion ? PT.gramQuestion(id, Number(rest)) : null;
         if (q) out.push({ type: "gram", q, key }); else PT.mistakes.drop(key);
@@ -440,7 +456,7 @@
         out.push({ type: Number(rest) % 2 ? "order" : "fill", s: { s: x[0], blank: x[1], dis: x[2], ctx: x[3] }, L, key, from: L.t });
       }
     }
-    return out;
+    return [...out, ...again];
   }
   PT.mistakesCard = function () {
     const n = PT.mistakes.pending().length;
@@ -448,21 +464,30 @@
     return h("button", { class: "gunlock", type: "button", onclick: PT.startMistakes },
       h("span", { class: "label" }, "🎯 Meus erros"),
       h("b", {}, n === 1 ? "1 erro para praticar" : `${n} erros para praticar`),
-      h("small", {}, "O que você errou nas lições volta aqui. Acertou, sai da lista."));
+      h("small", {}, "O que você errou nas lições, na gramática e nos sons volta aqui. Acertou, sai da lista."));
   };
   PT.startMistakes = function () {
     PT.mistakes.prune();
+    let tries = {}, solved = new Set(); // por chave: os acertos de cada tentativa, e o que já saiu da lista
     PT.runSession({
       title: "Meus erros", back: "inicio", doneTitle: "Erros praticados!",
-      make: () => mistakeItems(),
-      render(it, body, done, st) {
+      make: () => { tries = {}; solved = new Set(); return mistakeItems(); },
+      render(it, body, done, st, items) {
         const finish = (ok, lines) => {
-          if (ok) PT.mistakes.resolve(it.key); else PT.mistakes.add(it.key); // errou de novo: volta para o fim da fila
+          const t = (tries[it.key] = [...(tries[it.key] || []), ok]), need = items.filter((x) => x.key === it.key).length;
+          if (!ok) PT.mistakes.add(it.key); // errou de novo: volta para o fim da fila
+          else if (t.length >= need && t.every(Boolean)) { PT.mistakes.resolve(it.key); solved.add(it.key); }
+          if (it.type === "pair" || it.type === "sound") {
+            if (ok) PT.S.stats.listenOk++;
+            lines.append(h("p", { class: "small" }, solved.has(it.key) ? "Resolvido: saiu da sua lista." : ok && t.every(Boolean) ? "Boa! Este par volta mais uma vez nesta sessão." : "Continua na lista para a próxima vez."));
+          }
           PT.S.stats.answers++; if (ok) PT.S.stats.correct++;
           PT.gain(ok ? 3 : 0);
           return PT.feedbackBar(ok, lines, () => done({ ok, xp: ok ? 3 : 0 }), st);
         };
         if (it.type === "gram") return PT.gramAsk(it.q, body, st, finish);
+        if (it.type === "pair") return PT.pairAsk(it, body, st, finish);
+        if (it.type === "sound") return PT.soundAsk(it.q, body, st, finish);
         let ready = false, checked = false;
         const checkBtn = h("button", { class: "btn block", disabled: true }, "Verificar");
         const foot = h("div", { class: "feedback" }, checkBtn);
@@ -487,7 +512,8 @@
       },
       summary(st, items) {
         const left = PT.mistakes.pending().length;
-        return h("p", { class: "muted" }, `${st.ok} de ${items.length} resolvidos. ` + (left ? `Ainda ${left === 1 ? "tem 1 erro" : `tem ${left} erros`} na lista.` : "A lista está vazia!"));
+        const all = new Set(items.map((x) => x.key)).size;
+        return h("p", { class: "muted" }, `${solved.size} de ${all} ${all === 1 ? "resolvido" : "resolvidos"}. ` + (left ? `Ainda ${left === 1 ? "tem 1 erro" : `tem ${left} erros`} na lista.` : "A lista está vazia!"));
       }
     });
   };
@@ -533,6 +559,7 @@
         h("div", {}, h("div", { class: "label" }, `${unitLabel(L.unit)} · ${L.unit.t} · lição`), h("h1", {}, L.t)),
         h("div", { class: "panel explain" }, L.ex.map((p) => h("p", { html: md(p) }))),
         L.pt && S.settings.ptNotes ? h("div", { class: "pt-note", html: "🇵🇹 " + md(L.pt) }) : null,
+        PT.gramLinks(L.id, "📘 Quer saber mais? A gramática", ({ T, p }) => PT.gramSheet(T, p)),
         next,
         h("button", { class: "link", style: "align-self:center", onclick: startEx }, "Pular para os exercícios"));
     }

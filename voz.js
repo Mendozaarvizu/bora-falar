@@ -45,11 +45,12 @@
     : `Não consegui entender a fala (${err}).`;
   let live = null;
   PT.stopListen = () => { if (live) live.abort(); };
-  // Ouve em português do Brasil até a pessoa parar de falar. done resolve com { text, err, aborted }.
-  PT.listen = function ({ onText, gap = 1800, first = 8000, max = 60000 } = {}) {
+  // Ouve em português do Brasil até a pessoa parar de falar. done resolve com { text, err, aborted, alts }.
+  // word: uma palavra só. Para no fim dela, e alts traz também as outras hipóteses do reconhecimento.
+  PT.listen = function ({ onText, gap = 1800, first = 8000, max = 60000, word = false } = {}) {
     PT.hush();
     const r = new (SRC())();
-    let text = "", err = "", aborted = false, over = false, quiet = 0, cap = 0, res;
+    let text = "", alts = [], err = "", aborted = false, over = false, quiet = 0, cap = 0, res;
     const done = new Promise((x) => (res = x));
     const me = { done, stop() { try { r.stop(); } catch (e) { end(); } }, abort() { aborted = true; try { r.abort(); } catch (e) { /* nada */ } end(); } };
     function end() {
@@ -59,14 +60,16 @@
       if (text) setOff(false);
       // Ao permitir o microfone a página recarrega; se ela continua aqui, é porque foi recusado mesmo.
       else if (err === "not-allowed" || err === "service-not-allowed") setTimeout(() => setOff(true), 4000);
-      res({ text, err, aborted });
+      res({ text, err, aborted, alts });
     }
     const arm = (ms) => { clearTimeout(quiet); quiet = setTimeout(() => me.stop(), ms); };
-    r.lang = "pt-BR"; r.interimResults = true; r.maxAlternatives = 1;
-    r.continuous = !/Android/i.test(navigator.userAgent); // no Android o modo contínuo repete palavras
+    r.lang = "pt-BR"; r.interimResults = true; r.maxAlternatives = word ? 6 : 1;
+    r.continuous = !word && !/Android/i.test(navigator.userAgent); // no Android o modo contínuo repete palavras
     r.onresult = (e) => {
       if (over) return;
       text = [...e.results].map((x) => x[0].transcript.trim()).filter(Boolean).join(" ");
+      const last = e.results[e.results.length - 1];
+      if (word && last) alts = [...last].map((x) => x.transcript.trim()).filter(Boolean);
       arm(gap);
       if (onText) onText(text);
     };

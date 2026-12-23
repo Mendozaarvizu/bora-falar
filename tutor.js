@@ -279,7 +279,7 @@ A frase do aluno está correta em português do Brasil (vale o falado), sem o er
   /* ---------- a tela e o cartão do início ---------- */
   PT.tutorCard = function () {
     const n = PT.points.pending().length;
-    if (!n && PT.mistakes.pending().length < 3) return null;
+    if (!n && PT.mistakes.pending().filter((k) => !/^[pz]:/.test(k)).length < 3) return null;
     const top = PT.points.pending()[0];
     return h("button", { class: "gunlock", type: "button", onclick: () => PT.go("tutor") },
       h("span", { class: "label" }, "🧑‍🏫 Seu tutor"),

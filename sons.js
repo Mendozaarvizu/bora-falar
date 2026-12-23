@@ -91,7 +91,7 @@
     h("p", { class: "small muted" }, "A pronúncia do Brasil aqui é a mais comum no Sudeste (São Paulo e Rio). A de Portugal é a de Lisboa. As notas mostram variações regionais."),
     h("button", { class: "btn block", onclick: () => show("vogais") }, "Começar pelas vogais"));
 
-  PANES.vogais = () => {
+  PANES.vogais = (sym) => {
     const chart = h("div", { class: "vchart", html: vowelChart() });
     const detail = h("div");
     const choose = (s, speak) => {
@@ -112,7 +112,7 @@
       g.addEventListener("click", () => choose(g.dataset.v, true));
       g.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); choose(g.dataset.v, true); } });
     });
-    choose("i", false);
+    choose(PT.VOWELS.some((v) => v.s === sym) ? sym : "i", false);
     return h("div", { class: "stack" },
       h("p", { class: "muted" }, "O quadro mostra onde a língua fica em cada vogal: em cima ou embaixo, na frente ou atrás. Toque num símbolo."),
       h("section", { class: "panel stack", style: "gap:8px" }, chart,
@@ -149,7 +149,7 @@
       h("p", { class: "small", html: md(n.how) }),
       n.pt ? note("🇵🇹", n.pt) : null))));
 
-  PANES.consoantes = () => {
+  PANES.consoantes = (sym) => {
     const detail = h("div");
     const chips = [];
     const choose = (s, scroll) => {
@@ -184,7 +184,7 @@
         chips.push(b);
         return b;
       }))));
-    choose("tʃ", false);
+    choose(PT.CONSONANTS.some((c) => c.s === sym) ? sym : "tʃ", false);
     return h("div", { class: "stack" },
       h("p", { class: "muted" }, "Toque num som para ver onde ele é feito e como fazer. O ponto vermelho no desenho mostra o lugar."),
       detail, groups);
@@ -214,15 +214,17 @@
     h("button", { class: "btn block", onclick: PT.startIpaQuiz }, "Começar desafio"));
 
   let paneEl = null, tabBtns = [];
-  function show(id) {
+  function show(id, sym) {
     lastTab = id;
     tabBtns.forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.t === id)));
     const active = tabBtns.find((b) => b.dataset.t === id);
     if (active) active.scrollIntoView({ block: "nearest", inline: "nearest" });
-    PT.put(paneEl, PANES[id]());
+    PT.put(paneEl, PANES[id](sym));
   }
 
-  PT.views.sons = function (root, arg) {
+  // arg: "aba" ou "aba:símbolo" (vogais e consoantes)
+  PT.views.sons = function (root, a) {
+    const [arg, sym] = String(a || "").split(":");
     paneEl = h("div");
     tabBtns = TABS.map(([id, label]) => h("button", { type: "button", "data-t": id, onclick: () => show(id) }, label));
     root.append(h("div", { class: "stack" },
@@ -232,7 +234,7 @@
         h("h1", {}, "Laboratório de sons")),
       h("div", { class: "tabs seg", role: "tablist" }, tabBtns),
       paneEl));
-    show(PANES[arg] ? arg : lastTab);
+    show(PANES[arg] ? arg : lastTab, sym);
   };
 
   /* ---------- desafio ---------- */

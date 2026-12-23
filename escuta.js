@@ -117,16 +117,12 @@ Responda só com JSON neste formato:
   };
 
   function run(S) {
-    let alive = true, token = 0;
-    const play = async (slow) => {
-      const me = ++token;
-      for (const [, fala] of S.linhas) {
-        if (!alive || me !== token) return;
-        if (!(await PT.speak(fala, { slow }))) return;
-        await wait(280);
-      }
-    };
-    const stop = () => { token++; PT.hush(); };
+    let alive = true;
+    // Cada personagem fica com uma voz (a preferida para o primeiro); a voz do Claude lê o diálogo inteiro de uma vez.
+    const pref = PT.S.settings.vozIA, voices = [pref, ...PT.CLAUDE_VOICES.filter((v) => v !== pref)].filter(Boolean);
+    const who = [...new Set(S.linhas.map(([q]) => q))], voiceOf = (q) => voices[who.indexOf(q) % voices.length];
+    const play = (slow) => PT.speakLines(S.linhas.map(([q, fala]) => ({ text: fala, voice: voiceOf(q) })), { slow, claude: true });
+    const stop = () => PT.hush();
     const score = { n: 0, ok: 0 };
     const items = [{ type: "listen" }, ...S.perguntas.map((q) => ({ type: "q", q })), { type: "text" }];
     const again = () => h("div", { class: "row", style: "justify-content:center;gap:16px" },
@@ -153,7 +149,7 @@ Responda só com JSON neste formato:
           st.onEnter = go;
           body.append(
             h("div", {}, h("div", { class: "label" }, "O texto"), h("h1", {}, S.titulo)),
-            h("div", { class: "panel stack", style: "gap:10px" }, S.linhas.map(([quem, fala]) => h("div", { class: "gex" }, PT.speakBtn(fala), h("span", {}, quem ? h("strong", {}, quem + ": ") : null, fala)))),
+            h("div", { class: "panel stack", style: "gap:10px" }, S.linhas.map(([quem, fala]) => h("div", { class: "gex" }, PT.speakBtn(fala, { voice: voiceOf(quem) }), h("span", {}, quem ? h("strong", {}, quem + ": ") : null, fala)))),
             again(),
             h("button", { class: "btn block", onclick: go }, "Concluir"));
           return;
@@ -183,7 +179,7 @@ Responda só com JSON neste formato:
         h("button", { class: "btn block", onclick: PT.startStory }, "Outra história"))
     });
     const base = PT.cleanup;
-    PT.cleanup = () => { alive = false; token++; if (base) base(); };
+    PT.cleanup = () => { alive = false; PT.hush(); if (base) base(); };
   }
 
   PT.storyTile = () => h("button", { class: "tile", style: "grid-column:1/-1;min-height:0", onclick: PT.startStory, disabled: !PT.tts.ok },

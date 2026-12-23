@@ -77,7 +77,7 @@ REGRAS:
 5. Não corrija os erros do aluno nem fale deles: outra pessoa faz isso. Fique sempre no personagem. Responda só com a sua fala.`;
   }
   // A correção é um pedido separado da conversa: a IA lê só a mensagem do aluno, com calma, sem fazer personagem.
-  async function correct(sample, scene, before, text, signal) {
+  async function correct(sample, scene, before, text, signal, spoken) {
     const L = level(scene);
     const r = await sample.json(`Você é professor de português do Brasil e corrige a mensagem de um aluno que fala espanhol e está no nível ${L.id} do QECR.
 
@@ -88,7 +88,7 @@ MENSAGEM DO ALUNO: ${JSON.stringify(text)}
 COMO CORRIGIR:
 - ${style(L).fix}
 - O português falado do Brasil está certo: tá, pra, a gente vai, né, cadê, me dá, você com te. Não corrija isso, nem pontuação, nem maiúsculas.
-- Só marque um erro se tiver certeza. Não invente erros.
+${spoken ? "- A mensagem foi FALADA e escrita por um programa: não corrija acentos, letras trocadas nem palavras estranhas que podem ser engano da transcrição.\n" : ""}- Só marque um erro se tiver certeza. Não invente erros.
 - Procure o que vem do espanhol: palavras, gênero, falsos amigos, preposições, lugar do pronome.
 - Explique em português simples, sem traduzir, em até 12 palavras.
 
@@ -119,7 +119,7 @@ Se não houver erros, use "erros": [].`, { modelTier: "default", cache: false, s
     const note = h("div", { class: "notice", hidden: true });
     const L = level(), next = PT.LEVELS[PT.LEVELS.indexOf(L) + 1];
     root.append(h("div", { class: "stack" },
-      h("div", {}, h("h1", {}, "Conversa"), h("p", { class: "muted" }, "Converse com a IA num cenário real. Ela responde só em português e corrige cada mensagem sua.")),
+      h("div", {}, h("h1", {}, "Conversa"), h("p", { class: "muted" }, "Converse com a IA num cenário real. Escreva ou toque no microfone e fale: quando você fala, ela responde em voz alta. Só em português, com cada mensagem sua corrigida.")),
       h("div", { class: "lv-line", style: `--lv:${L.c}` },
         h("span", { class: "lv-chip" }, `${L.id} · ${L.t}`),
         h("span", { class: "small muted" }, `A IA fala e corrige no seu nível da trilha.${next && !L.partial && L.units.length ? ` Quando você completar o ${L.id}, ela passa para o ${next.id}.` : ""}`)),
@@ -152,11 +152,27 @@ Se não houver erros, use "erros": [].`, { modelTier: "default", cache: false, s
     const fixCtl = new AbortController(), slots = new WeakMap(), checking = new WeakSet(), failed = new WeakSet();
     const list = h("div", { class: "chat", "aria-live": "polite" });
     const sugs = h("div", { class: "sugs" });
-    const ta = h("textarea", { id: "chat-in", rows: "1", placeholder: "Escreva em português…", "aria-label": "Sua mensagem" });
+    const ta = h("textarea", { id: "chat-in", rows: "1", placeholder: "Sua mensagem…", "aria-label": "Sua mensagem" });
     const send = h("button", { class: "btn", "aria-label": "Enviar" }, "Enviar");
     const helpBtn = h("button", { class: "btn ghost sm" }, "💡 Me ajuda");
     const endBtn = h("button", { class: "btn ghost sm" }, "🏁 Terminar e avaliar");
     const status = h("p", { class: "small", style: "color:var(--bad)", hidden: true });
+    let ear = null, spoken = false;
+    const mic = h("button", { class: "mic", type: "button", "aria-label": "Falar", title: "Falar", html: PT.MIC, hidden: !PT.canListen() });
+    mic.onclick = async () => {
+      if (ear) { ear.stop(); return; }
+      const base = ta.value.trim();
+      const fit = () => { ta.style.height = ""; ta.style.height = Math.min(140, ta.scrollHeight) + "px"; };
+      say(null, "");
+      const me = ear = PT.listen({ gap: 3500, first: 10000, onText: (t) => { ta.value = (base ? base + " " : "") + t; fit(); } });
+      mic.classList.add("on"); mic.innerHTML = PT.STOP_ICON; mic.setAttribute("aria-label", "Parar de ouvir"); ta.placeholder = "Ouvindo…";
+      const r = await me.done;
+      if (ear === me) ear = null;
+      if (gone) return;
+      mic.classList.remove("on"); mic.innerHTML = PT.MIC; mic.setAttribute("aria-label", "Falar"); ta.placeholder = "Sua mensagem…";
+      if (r.aborted) return;
+      if (r.text) { spoken = true; ta.focus({ preventScroll: true }); } else say(null, PT.listenMsg(r.err));
+    };
 
     root.append(h("div", { class: "stack" },
       h("div", { class: "row", style: "flex-wrap:nowrap" },
@@ -167,7 +183,7 @@ Se não houver erros, use "erros": [].`, { modelTier: "default", cache: false, s
       h("div", { class: "ctx" }, "🎬 ", scene.d),
       list,
       h("div", { class: "composer" }, status, sugs,
-        h("div", { class: "row" }, ta, send),
+        h("div", { class: "row" }, mic, ta, send),
         h("div", { class: "row", style: "gap:8px" }, helpBtn, endBtn))));
     PT.cleanup = () => { gone = true; fixCtl.abort(); if (ctl) ctl.abort(); };
 
@@ -194,7 +210,7 @@ Se não houver erros, use "erros": [].`, { modelTier: "default", cache: false, s
       if (!sample || aiOff || gone) return;
       const i = convo.msgs.indexOf(m), prev = convo.msgs[i - 1];
       checking.add(m); failed.delete(m); drawFix(m);
-      try { m.fix = await correct(sample, scene, prev && prev.role === "assistant" ? prev.content : "", m.content, fixCtl.signal); if (!gone) save(); }
+      try { m.fix = await correct(sample, scene, prev && prev.role === "assistant" ? prev.content : "", m.content, fixCtl.signal, m.spoken); if (!gone) save(); }
       catch (e) { failed.add(m); }
       finally { checking.delete(m); if (!gone) drawFix(m); }
     }
@@ -219,7 +235,10 @@ Se não houver erros, use "erros": [].`, { modelTier: "default", cache: false, s
       const turns = [{ role: "user", content: rules(scene) }, ...convo.msgs.slice(-16).map((m) => ({ role: m.role, content: m.content }))];
       try {
         const { text } = await sample(turns, { cache: false, modelTier: "default", signal: ctl.signal, onText: ({ text }) => { bubble.textContent = text.trim() || "…"; } });
+        const asked = convo.msgs[convo.msgs.length - 1];
         convo.msgs.push({ role: "assistant", content: text.trim() || "…" });
+        // quem falou, ouve: a resposta a uma mensagem falada é lida em voz alta
+        if (asked && asked.spoken && !gone && !mic.classList.contains("on")) PT.speak(text.trim());
         save(); say(null, "");
       } catch (e) {
         if (e && e.code === "cancelled") {
@@ -242,9 +261,13 @@ Se não houver erros, use "erros": [].`, { modelTier: "default", cache: false, s
       if (busy) { if (ctl) ctl.abort(); return; }
       const text = ta.value.trim();
       if (!text) return;
+      const voiced = spoken || !!ear;
+      spoken = false;
+      PT.hush();
       ta.value = ""; ta.style.height = "";
       PT.put(sugs);
       const mine = { role: "user", content: text.slice(0, 1000) };
+      if (voiced) mine.spoken = true;
       convo.msgs.push(mine);
       save(); draw();
       PT.S.stats.msgs++;

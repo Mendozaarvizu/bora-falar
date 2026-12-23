@@ -89,7 +89,7 @@
     return {
       v: 1, xp: 0, days: {}, lessons: {}, cards: {}, custom: {}, badges: {}, mistakes: {},
       stats: { answers: 0, correct: 0, reviews: 0, listenOk: 0, dictOk: 0, msgs: 0, evals: 0, bestCombo: 0, ipaOk: 0 },
-      settings: { goal: 150, rate: 1, voice: "", ptNotes: true, name: "", night: false, music: { on: false, track: "bossa", vol: 0.4 } },
+      settings: { goal: 150, rate: 1, voice: "", vozIA: "buttery", ptNotes: true, name: "", night: false, music: { on: false, track: "bossa", vol: 0.4 } },
       lastActive: null, updatedAt: 0, resetAt: 0
     };
   }
@@ -228,31 +228,84 @@
   // e sair da tela (PT.hush) cancela a fala marcada e a que está tocando.
   let soon = 0;
   PT.speakSoon = function (text, ms = 250) { clearTimeout(soon); soon = setTimeout(() => PT.speak(text), ms); };
-  PT.hush = function () { clearTimeout(soon); if (tts.ok) { try { speechSynthesis.cancel(); } catch (e) { /* nada */ } } };
-  PT.speak = function (text, opts = {}) {
-    clearTimeout(soon);
+  /* Duas vozes: a do aparelho (palavras soltas, Portugal e reserva) e a do Claude (frases, conversa e histórias).
+     A do Claude tem um limite por hora: quando ele acaba, ou quando ela demora, a do aparelho continua do mesmo ponto. */
+  const cv = { t: null, denied: false, offUntil: 0 };
+  PT.claudeVoice = cv;
+  PT.CLAUDE_VOICES = ["buttery", "airy", "glassy", "rounded"];
+  PT.loadClaudeVoice = function () {
+    const cl = window.claude;
+    if (cl && typeof cl.use === "function") cl.use("tts").then((t) => { cv.t = t || null; }, () => { /* sem a voz do Claude */ });
+  };
+  const claudeOk = () => !!(cv.t && !cv.denied && PT.S.settings.vozIA && Date.now() > cv.offUntil);
+  let said = 0; // cada fala tem um número: uma fala nova, ou PT.hush, encerra a anterior
+  const clean = (text) => String(text).replace(/\b(vc|tb|pq|bjs|td|hj|blz|msg|obg|abs)\b/gi, (m) => ABBR[m.toLowerCase()]).replace(/k{3,}/gi, "rá rá rá");
+  const stopClaude = () => { if (cv.t) { try { if (cv.t.active()) cv.t.stop().catch(() => {}); } catch (e) { /* nada */ } } };
+  const stopDevice = () => { if (tts.ok) { try { speechSynthesis.cancel(); } catch (e) { /* nada */ } } };
+  PT.hush = function () { clearTimeout(soon); said++; stopDevice(); stopClaude(); if (PT.stopListen) PT.stopListen(); };
+  function deviceSay(text, opts) {
     return new Promise((resolve) => {
       if (!tts.ok) return resolve(false);
-      const btn = opts.btn;
-      const done = (ok) => { if (btn) btn.classList.remove("playing"); resolve(ok); };
       try {
-        speechSynthesis.cancel();
-        const said = String(text).replace(/\b(vc|tb|pq|bjs|td|hj|blz|msg|obg|abs)\b/gi, (m) => ABBR[m.toLowerCase()]).replace(/k{3,}/gi, "rá rá rá");
-        const u = new SpeechSynthesisUtterance(said);
+        const u = new SpeechSynthesisUtterance(clean(text));
         const voice = opts.pt && tts.voicePT ? tts.voicePT : tts.voice;
         u.lang = voice ? voice.lang : "pt-BR";
         if (voice) u.voice = voice;
         u.rate = (opts.slow ? 0.62 : 0.95) * (PT.S.settings.rate || 1);
-        u.onend = () => done(true);
-        u.onerror = () => done(false);
-        if (btn) btn.classList.add("playing");
+        u.onend = () => resolve(true);
+        u.onerror = () => resolve(false);
         speechSynthesis.speak(u);
-      } catch (e) { done(false); }
+      } catch (e) { resolve(false); }
     });
+  }
+  // Lê as linhas com a voz do Claude. Devolve true (leu tudo), false (alguém parou) ou o número da linha onde falhou.
+  async function claudeSay(lines, opts, me) {
+    const t = cv.t;
+    let at = 0, started = false, late = false;
+    const off = t.onLine(({ id }) => { const [k, n] = String(id || "").split(":"); if (Number(k) === me) { started = true; at = Number(n); } });
+    const timer = setTimeout(() => { if (!started && me === said) { late = true; t.stop().catch(() => {}); } }, 7000);
+    try {
+      await t.speak(lines.map((l, i) => ({ text: clean(l.text).slice(0, 2000), voice: l.voice || PT.S.settings.vozIA, id: `${me}:${i}`, gapBeforeMs: 250 })),
+        { language: "pt-BR", rate: Math.max(0.7, (opts.slow ? 0.72 : 1) * (PT.S.settings.rate || 1)) });
+      return true;
+    } catch (e) {
+      const c = (e && e.code) || "";
+      if (me !== said) return false;
+      if (late) { cv.offUntil = Date.now() + 60000; return at; }
+      // a pessoa desligou a leitura em voz alta: não insistir com outra voz
+      if (c === "not_granted") { cv.denied = true; PT.toast("🔇", "A voz do Claude está desligada. Escolha a voz do aparelho nos Ajustes."); return false; }
+      if (c === "stopped" || c === "busy" || (c === "no_gesture" && e.retryAfterMs)) return false;
+      if (c === "rate_limited") cv.offUntil = Date.now() + (e.retryAfterMs || 300000);
+      else if (c === "unavailable" || c === "upstream_error") cv.offUntil = Date.now() + 120000;
+      return at;
+    } finally { clearTimeout(timer); off(); }
+  }
+  // Várias linhas seguidas: [{ text, voice? }]. Resolve com true quando leu tudo.
+  PT.speakLines = async function (lines, opts = {}) {
+    clearTimeout(soon);
+    const me = ++said, btn = opts.btn;
+    if (PT.stopListen) PT.stopListen();
+    stopDevice();
+    if (btn) btn.classList.add("playing");
+    try {
+      let from = 0;
+      if (opts.claude && claudeOk()) {
+        const r = await claudeSay(lines, opts, me);
+        if (typeof r === "boolean") return r;
+        from = r;
+      } else stopClaude();
+      for (let i = from; i < lines.length; i++) {
+        if (me !== said || !(await deviceSay(lines[i].text, opts))) return false;
+        if (i < lines.length - 1) await new Promise((r) => setTimeout(r, 280));
+      }
+      return me === said;
+    } finally { if (btn) btn.classList.remove("playing"); }
   };
+  // Uma frase (três palavras ou mais) usa a voz do Claude; uma palavra solta, a do aparelho, que responde na hora.
+  PT.speak = (text, opts = {}) => PT.speakLines([{ text, voice: opts.voice }], { ...opts, claude: !opts.pt && String(text).trim().split(/\s+/).length >= 3 });
   PT.speakBtn = function (text, o = {}) {
     const b = h("button", { class: "speak" + (o.lg ? " lg" : ""), type: "button", "aria-label": o.slow ? "Ouvir devagar" : "Ouvir", html: o.slow ? ICON.slow : ICON.speak });
-    b.addEventListener("click", (e) => { e.stopPropagation(); PT.speak(typeof text === "function" ? text() : text, { slow: o.slow, btn: b }); });
+    b.addEventListener("click", (e) => { e.stopPropagation(); PT.speak(typeof text === "function" ? text() : text, { slow: o.slow, voice: o.voice, btn: b }); });
     return b;
   };
   document.addEventListener("click", (e) => {
@@ -452,11 +505,20 @@
     }));
     const name = h("input", { id: "set-name", type: "text", maxlength: "30", value: S.settings.name, placeholder: "Como quer ser chamado?" });
     name.oninput = () => { S.settings.name = name.value.trim(); PT.save(); };
+    const AMOSTRA = "Oi! Tudo bem com você?";
+    const listenBtn = (claude) => { const b = h("button", { class: "speak", type: "button", "aria-label": "Ouvir", html: ICON.speak }); b.onclick = () => PT.speakLines([{ text: AMOSTRA }], { claude, btn: b }); return b; };
+    let phraseField = null;
+    if (cv.t) {
+      const ps = h("select", { id: "set-vozia" }, [...PT.CLAUDE_VOICES.map((v, i) => [v, `Claude · Voz ${i + 1}`]), ["", "A voz do aparelho"]].map(([v, l]) => h("option", { value: v, selected: (S.settings.vozIA || "") === v }, l)));
+      ps.onchange = () => { S.settings.vozIA = ps.value; cv.denied = false; PT.save(); PT.speakLines([{ text: AMOSTRA }], { claude: true }); };
+      phraseField = h("div", { class: "field" }, h("span", { class: "label" }, "Voz das frases, conversas e histórias"), h("div", { class: "row", style: "flex-wrap:nowrap" }, ps, listenBtn(true)),
+        h("span", { class: "small muted" }, "As palavras soltas usam a voz do aparelho. Se a voz do Claude chegar ao limite da hora, a do aparelho continua."));
+    }
     let voiceField;
     if (tts.voices.length) {
       const sel = h("select", { id: "set-voice" }, tts.voices.map((v) => h("option", { value: v.voiceURI, selected: tts.voice && v.voiceURI === tts.voice.voiceURI }, `${v.name} (${v.lang})`)));
-      sel.onchange = () => { S.settings.voice = sel.value; PT.loadVoices(); PT.save(); PT.speak("Oi! Tudo bem com você?"); };
-      voiceField = h("div", { class: "field" }, h("span", { class: "label" }, "Voz"), h("div", { class: "row", style: "flex-wrap:nowrap" }, sel, PT.speakBtn("Oi! Tudo bem com você?")));
+      sel.onchange = () => { S.settings.voice = sel.value; PT.loadVoices(); PT.save(); PT.speakLines([{ text: AMOSTRA }]); };
+      voiceField = h("div", { class: "field" }, h("span", { class: "label" }, "Voz do aparelho"), h("div", { class: "row", style: "flex-wrap:nowrap" }, sel, listenBtn(false)));
     } else {
       voiceField = h("div", { class: "notice" }, tts.ok
         ? "Não encontrei uma voz em português neste aparelho. Instale uma voz em português (Brasil) nas configurações do sistema para ouvir a pronúncia certa."
@@ -480,6 +542,7 @@
       h("div", { class: "field" }, h("span", { class: "label" }, "Meta diária"),
         seg([[50, "Leve · 50"], [100, "Normal · 100"], [150, "Sério · 150"], [250, "Intenso · 250"]], S.settings.goal, (v) => (S.settings.goal = v)),
         h("span", { class: "small muted" }, "Para 30 minutos por dia, 150 XP é um bom alvo.")),
+      phraseField,
       voiceField,
       h("button", { class: "btn ghost block", type: "button", onclick: () => { close(); PT.startVoiceTest(); } }, "🎙 Teste de voz"),
       h("div", { class: "field" }, h("span", { class: "label" }, "Velocidade da voz"),
@@ -613,6 +676,7 @@
     $("#chip-level").onclick = () => PT.go("perfil");
     $("#btn-settings").onclick = PT.openSettings;
     PT.loadVoices();
+    PT.loadClaudeVoice();
     if (tts.ok) { try { speechSynthesis.addEventListener("voiceschanged", PT.loadVoices); } catch (e) { speechSynthesis.onvoiceschanged = PT.loadVoices; } }
     PT.go((location.hash || "").slice(1) || "inicio");
     if (PT.music) PT.music.init();

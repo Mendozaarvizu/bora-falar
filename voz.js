@@ -1,4 +1,5 @@
-/* Teste de voz: confere, neste aparelho, a voz do Claude, o reconhecimento de fala e o microfone.
+/* Voz: entender a fala do aluno (PT.listen, PT.sayBox) e a tela de teste.
+   Teste de voz: confere, neste aparelho, a voz do Claude, o reconhecimento de fala e o microfone.
    PT.startVoiceTest() abre a tela (pelos Ajustes). Ao permitir o microfone, o Claude recarrega a página:
    por isso o teste guarda o andamento em sessionStorage e volta sozinho (PT.resumeVoiceTest, chamado depois do boot). */
 (function () {
@@ -13,15 +14,106 @@
   const write = (v) => { try { sessionStorage.setItem(KEY, JSON.stringify(v)); } catch (e) { /* sem armazenamento */ } };
   const clear = () => { try { sessionStorage.removeItem(KEY); } catch (e) { /* nada */ } };
 
-  const words = (s) => PT.stripAcc(PT.norm(s)).split(" ").filter(Boolean);
-  // Quais palavras da frase foram entendidas, na ordem (maior subsequência em comum).
+  /* ---------- entender a fala ---------- */
+  const SAME = { ta: "esta", to: "estou", tava: "estava", pra: "para", ce: "voce", 0: "zero", 1: "um", 2: "dois", 3: "tres", 4: "quatro", 5: "cinco", 6: "seis", 7: "sete", 8: "oito", 9: "nove", 10: "dez" };
+  const words = (s) => PT.stripAcc(PT.norm(s)).replace(/[-'’]/g, " ").split(/\s+/).filter(Boolean).map((w) => (Object.prototype.hasOwnProperty.call(SAME, w) ? SAME[w] : w));
+  const shown = (s) => String(s).split(/\s+/).filter(Boolean);
+  // Para cada palavra da frase (separada por espaço), diz se foi entendida, na ordem (maior subsequência em comum).
   PT.heardWords = function (target, heard) {
-    const a = words(target), b = words(heard), n = a.length, m = b.length;
+    const parts = shown(target).map(words), a = parts.flat(), b = words(heard), n = a.length, m = b.length;
     const t = Array.from({ length: n + 1 }, () => new Array(m + 1).fill(0));
     for (let i = n - 1; i >= 0; i--) for (let j = m - 1; j >= 0; j--) t[i][j] = a[i] === b[j] ? t[i + 1][j + 1] + 1 : Math.max(t[i + 1][j], t[i][j + 1]);
     const ok = new Array(n).fill(false);
     for (let i = 0, j = 0; i < n && j < m;) { if (a[i] === b[j]) { ok[i] = true; i++; j++; } else if (t[i + 1][j] >= t[i][j + 1]) i++; else j++; }
-    return ok;
+    let k = 0;
+    return parts.map((p) => p.map(() => ok[k++]).every(Boolean));
+  };
+  // Frases boas para conferir pela fala: curtas e sem números (o reconhecimento escreve "2", "duas", "15h"...).
+  const NUM = /\d|\b(dois|duas|tres|quatro|cinco|seis|sete|oito|nove|dez|onze|doze|treze|quatorze|catorze|quinze|vinte|trinta|quarenta|cinquenta|sessenta|setenta|oitenta|noventa|cem|cento|mil|dezess\w+|dezoito|dezenove|\w+centos|\w+centas)\b/;
+  PT.speakable = (s) => { const n = shown(s).length; return n >= 2 && n <= 9 && !PT.isAbbrev(s) && !NUM.test(PT.stripAcc(String(s).toLowerCase())); };
+
+  const SRC = () => window.SpeechRecognition || window.webkitSpeechRecognition;
+  // Neste aparelho a fala já foi recusada? (No app do Claude, por exemplo.) Volta a valer quando uma fala funciona.
+  const OFF = "borafalar.fala-off";
+  const isOff = () => { try { return !!localStorage.getItem(OFF); } catch (e) { return false; } };
+  const setOff = (v) => { try { if (v) localStorage.setItem(OFF, "1"); else localStorage.removeItem(OFF); } catch (e) { /* nada */ } };
+  PT.canListen = () => !!SRC() && !isOff();
+  PT.listenMsg = (err) => err === "not-allowed" || err === "service-not-allowed" ? "O microfone não está liberado aqui. Confira em Ajustes → Teste de voz."
+    : err === "audio-capture" ? "Não encontrei um microfone."
+    : err === "network" ? "O reconhecimento de fala precisa de internet. Tente de novo."
+    : err === "no-speech" || !err ? "Não ouvi nada. Chegue mais perto do microfone e tente de novo."
+    : `Não consegui entender a fala (${err}).`;
+  let live = null;
+  PT.stopListen = () => { if (live) live.abort(); };
+  // Ouve em português do Brasil até a pessoa parar de falar. done resolve com { text, err, aborted }.
+  PT.listen = function ({ onText, gap = 1800, first = 8000, max = 60000 } = {}) {
+    PT.hush();
+    const r = new (SRC())();
+    let text = "", err = "", aborted = false, over = false, quiet = 0, cap = 0, res;
+    const done = new Promise((x) => (res = x));
+    const me = { done, stop() { try { r.stop(); } catch (e) { end(); } }, abort() { aborted = true; try { r.abort(); } catch (e) { /* nada */ } end(); } };
+    function end() {
+      if (over) return;
+      over = true; clearTimeout(quiet); clearTimeout(cap);
+      if (live === me) live = null;
+      if (text) setOff(false);
+      // Ao permitir o microfone a página recarrega; se ela continua aqui, é porque foi recusado mesmo.
+      else if (err === "not-allowed" || err === "service-not-allowed") setTimeout(() => setOff(true), 4000);
+      res({ text, err, aborted });
+    }
+    const arm = (ms) => { clearTimeout(quiet); quiet = setTimeout(() => me.stop(), ms); };
+    r.lang = "pt-BR"; r.interimResults = true; r.maxAlternatives = 1;
+    r.continuous = !/Android/i.test(navigator.userAgent); // no Android o modo contínuo repete palavras
+    r.onresult = (e) => {
+      if (over) return;
+      text = [...e.results].map((x) => x[0].transcript.trim()).filter(Boolean).join(" ");
+      arm(gap);
+      if (onText) onText(text);
+    };
+    r.onerror = (e) => { err = e.error || "erro"; };
+    r.onend = end;
+    live = me; arm(first); cap = setTimeout(() => me.stop(), max);
+    try { r.start(); } catch (e) { err = "erro"; end(); }
+    return me;
+  };
+
+  const MIC = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>';
+  const STOP = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>';
+  PT.MIC = MIC; PT.STOP_ICON = STOP;
+
+  // A frase, o botão de falar e o que foi entendido. Passa com cerca de dois terços das palavras.
+  PT.sayBox = function (text, onPass) {
+    const list = shown(text);
+    const phrase = h("div", { class: "word-hero say-phrase" }, text);
+    const status = h("div", { class: "rec-status", "aria-live": "polite" }, "Ouça e depois toque em Falar.");
+    const btn = h("button", { class: "rec-btn", type: "button" });
+    const draw = (on, label) => { btn.classList.toggle("on", on); btn.innerHTML = (on ? STOP : MIC) + `<span>${label}</span>`; };
+    let cur = null, passed = false;
+    draw(false, "Falar");
+    btn.onclick = async () => {
+      if (cur) { cur.stop(); return; }
+      if (passed) return;
+      const me = cur = PT.listen({ gap: 1600, onText: (t) => { status.textContent = `“${t}”`; } });
+      status.textContent = "Ouvindo…"; draw(true, "Parar");
+      const { text: got, err, aborted } = await me.done;
+      if (cur === me) cur = null;
+      if (!btn.isConnected) return;
+      draw(false, "Falar de novo");
+      if (aborted) { status.textContent = "Toque em Falar quando quiser."; return; }
+      if (!got) { status.textContent = PT.listenMsg(err); return; }
+      const ok = PT.heardWords(text, got), n = ok.filter(Boolean).length;
+      PT.put(phrase, ...list.flatMap((w, i) => [h("span", { class: ok[i] ? "heard" : "missed" }, w), document.createTextNode(" ")]));
+      if (n >= Math.ceil(list.length * 0.65)) {
+        passed = true; btn.hidden = true;
+        status.textContent = n === list.length ? "Entendi tudo!" : `Entendi ${n} de ${list.length} palavras.`;
+        onPass({ n, total: list.length, heard: got });
+      } else status.textContent = `Entendi: “${got}”. Tente de novo, com atenção às palavras em vermelho.`;
+    };
+    return {
+      el: h("div", { class: "stack", style: "gap:14px;align-items:center;text-align:center;width:100%" }, phrase,
+        h("div", { class: "row", style: "justify-content:center;gap:16px" }, PT.speakBtn(text, { lg: true }), PT.speakBtn(text, { slow: true })), btn, status),
+      stop() { if (cur) cur.abort(); }
+    };
   };
 
   PT.startVoiceTest = function () {
@@ -76,7 +168,7 @@
     });
 
     /* 2. reconhecimento de fala */
-    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    const SR = SRC();
     const phrase = h("p", { style: "font-size:1.2rem;font-weight:700;line-height:1.5" }, DIGA + ".");
     const heard = line("Toque em Falar e leia a frase em voz alta.");
     const sBtn = h("button", { class: "btn block", type: "button" }, "🎙 Falar");
@@ -98,7 +190,7 @@
         if (reco === r) reco = null;
         if (!alive) return;
         sBtn.textContent = "🎙 Falar de novo";
-        if (got) { const [a, b] = paint(got); heard.textContent = `Entendi: “${got}” · ${a} de ${b} palavras`; note("fala", `funciona, ${a} de ${b} palavras`); return; }
+        if (got) { setOff(false); const [a, b] = paint(got); heard.textContent = `Entendi: “${got}” · ${a} de ${b} palavras`; note("fala", `funciona, ${a} de ${b} palavras`); return; }
         heard.textContent = err === "not-allowed" || err === "service-not-allowed" ? "O microfone não foi liberado para esta página. Se você acabou de permitir, a página recarrega e o teste volta aqui: toque em Falar outra vez."
           : err === "audio-capture" ? "Não encontrei um microfone."
           : err === "no-speech" || !err ? "Não ouvi nada. Chegue mais perto do microfone e tente de novo."

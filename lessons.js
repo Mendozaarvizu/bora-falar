@@ -137,7 +137,7 @@
         h("span", { style: "font-size:2.6rem;line-height:1" }, l.e),
         h("div", { style: "flex:1" }, h("div", { class: "label" }, `${unitLabel(u)} · ${u.t}`), h("h2", {}, l.t)),
         h("button", { class: "icon-btn", "aria-label": "Fechar", html: ICON.close, onclick: () => close() })),
-      st.done ? h("p", { class: "muted" }, `${"★".repeat(st.stars)}${"☆".repeat(3 - st.stars)} · feita ${st.done}× · praticar de novo vale XP.`) : h("p", { class: "muted" }, "Explicação, 8 palavras novas e cerca de 20 exercícios: primeiro de escolher, depois de escrever, com algumas palavras de lições anteriores."),
+      st.done ? h("p", { class: "muted" }, `${"★".repeat(st.stars)}${"☆".repeat(3 - st.stars)} · feita ${st.done}× · praticar de novo vale XP.`) : h("p", { class: "muted" }, "Explicação, 8 palavras novas e cerca de 20 exercícios: primeiro de escolher, depois de escrever e de falar, com algumas palavras de lições anteriores."),
       h("div", { class: "words" }, l.v.map((v) => h("span", { class: "wchip" }, h("span", {}, v[1]), v[0]))),
       h("button", { class: "btn block", onclick: () => { close(); PT.startLesson(l.id); } }, st.done ? "Praticar de novo" : "Começar"),
       st.done ? h("button", { class: "btn ghost block", onclick: () => { close(); PT.startLesson(l.id, { explain: true }); } }, "📖 Rever a explicação") : null
@@ -311,6 +311,16 @@
         check() { return box.result(it.v.x); }
       };
     },
+    // Falar a frase em voz alta. Falhar aqui não conta como erro: o reconhecimento também se engana.
+    speak(it, api) {
+      const box = PT.sayBox(it.s.s, () => setTimeout(() => api.autoDone(true), 500));
+      PT.speakSoon(it.s.s);
+      return {
+        el: h("div", { class: "stack" }, h("div", { class: "prompt" }, "Fale a frase"), h("div", { class: "ctx" }, "💭 ", it.s.ctx), box.el,
+          h("button", { class: "link small", type: "button", style: "align-self:center", onclick: () => { box.stop(); api.skip(); } }, "Agora não posso falar")),
+        check() { return { ok: true }; }
+      };
+    },
     dictate(it, api) {
       const input = h("input", { class: "type-in", id: "dictate-in", type: "text", autocomplete: "off", autocapitalize: "off", spellcheck: "false", placeholder: "Escreva aqui…" });
       input.oninput = () => api.setReady(input.value.trim().length > 0);
@@ -386,6 +396,7 @@
       const pool = V.filter((v) => !PT.isAbbrev(v.x) && v.x.split(" ").length <= 7);
       if (pool.length) { const dv = pick(pool); rest.push({ type: "dictate", text: dv.x, v: dv }); }
     }
+    if (PT.canListen()) shuffle(L.s.filter((x) => PT.speakable(x[0]))).slice(0, practice ? 2 : 1).forEach((x) => rest.push({ type: "speak", s: { s: x[0], ctx: x[3] } }));
     return [...first, ...shuffle(rest)];
   }
 
@@ -556,10 +567,10 @@
       let ready = false, checked = false;
       const checkBtn = h("button", { class: "btn block", disabled: true }, "Verificar");
       const foot = h("div", { class: "feedback" }, checkBtn);
-      const api = { setReady(v) { ready = v; checkBtn.disabled = !v; }, autoDone(ok) { if (!checked) result({ ok }); } };
+      const api = { setReady(v) { ready = v; checkBtn.disabled = !v; }, autoDone(ok) { if (!checked && st.queue[st.idx] === it && body.isConnected) result({ ok }); }, skip() { if (!checked) nextItem(); } };
       const ex = RENDER[it.type](it, api);
       PT.put(body, it.review ? h("div", { class: "review-tag" }, `🔁 Revisão · da lição “${it.Lr.t}”`) : null, ex.el, foot);
-      if (it.type === "match") checkBtn.hidden = true;
+      if (it.type === "match" || it.type === "speak") checkBtn.hidden = true;
       const doCheck = () => { if (ready && !checked) result(ex.check()); };
       checkBtn.onclick = doCheck;
       onEnter = () => (checked ? nextItem() : doCheck());

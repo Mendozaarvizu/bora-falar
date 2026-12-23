@@ -359,19 +359,26 @@
       make: () => phrasePool(8),
       summary: (st, items) => h("p", { class: "muted" }, `${items.length} frases praticadas em voz alta.`),
       render([text, ctx], body, done, st) {
-        const grade = (xp, ok) => { PT.gain(xp, { o: 1 }); done({ ok, xp }); };
+        let graded = false;
+        const grade = (xp, ok) => { if (graded) return; graded = true; if (box) box.stop(); PT.gain(xp, { o: 1 }); done({ ok, xp }); };
+        const marks = h("div", { class: "grid2", style: "grid-template-columns:repeat(3,1fr)" },
+          h("button", { class: "btn good", onclick: () => grade(3, true) }, "Consegui!"),
+          h("button", { class: "btn ghost", onclick: () => grade(2, false) }, "Mais ou menos"),
+          h("button", { class: "btn ghost", onclick: () => grade(1, false) }, "Difícil"));
+        // Com o microfone, o app confere o que entendeu; sem ele (ou com números na frase), a nota é sua.
+        const box = PT.canListen() && PT.speakable(text) ? PT.sayBox(text, () => {
+          st.onNum = null;
+          marks.replaceWith(feedbackBar(true, h("p", {}, "O app entendeu a sua fala."), () => grade(4, true), st));
+        }) : null;
         st.onNum = (n) => n <= 3 && grade(4 - n, n === 1);
         PT.speakSoon(text);
         body.append(
           h("div", { class: "ctx" }, "💭 ", ctx),
           h("div", { class: "panel flash", style: "min-height:220px" },
-            h("div", { class: "word-hero", style: "font-size:1.7rem" }, text),
-            h("div", { class: "row", style: "justify-content:center;gap:16px" }, PT.speakBtn(text, { lg: true }), PT.speakBtn(text, { slow: true })),
+            box ? box.el : [h("div", { class: "word-hero", style: "font-size:1.7rem" }, text),
+              h("div", { class: "row", style: "justify-content:center;gap:16px" }, PT.speakBtn(text, { lg: true }), PT.speakBtn(text, { slow: true }))],
             h("p", { class: "muted small", style: "max-width:36ch" }, "Ouça, depois fale em voz alta. Tente copiar a melodia da frase, não só as palavras.")),
-          h("div", { class: "grid2", style: "grid-template-columns:repeat(3,1fr)" },
-            h("button", { class: "btn good", onclick: () => grade(3, true) }, "Consegui!"),
-            h("button", { class: "btn ghost", onclick: () => grade(2, false) }, "Mais ou menos"),
-            h("button", { class: "btn ghost", onclick: () => grade(1, false) }, "Difícil")));
+          marks);
       }
     });
   };
@@ -390,7 +397,7 @@
         h("button", { class: "tile", onclick: PT.startDictation, disabled: !tts.ok }, h("span", { class: "e" }, "✍️"), h("b", {}, "Ditado"), h("span", { class: "small muted" }, "Ouça frases e escreva")),
         h("button", { class: "tile", onclick: PT.startRepeat, disabled: !tts.ok }, h("span", { class: "e" }, "🗣️"), h("b", {}, "Repita comigo"), h("span", { class: "small muted" }, "Frases do dia a dia em voz alta")),
         h("div", { class: "tile", style: "cursor:default" }, h("span", { class: "e" }, "🎚️"), h("b", {}, "Velocidade"), h("span", { class: "small muted" }, "Todo áudio tem um botão de tartaruga para ouvir devagar."))),
-      h("p", { class: "small muted" }, "O microfone não funciona dentro desta página. No “Repita comigo”, você fala em voz alta e dá a sua própria nota."),
+      h("p", { class: "small muted" }, PT.canListen() ? "No “Repita comigo”, toque em Falar e o app mostra as palavras que entendeu." : "Neste aparelho o app não consegue ouvir a sua fala. No “Repita comigo”, você fala em voz alta e dá a sua própria nota."),
       h("p", { class: "small muted" }, "Procurando o Laboratório de sons? Ele agora fica na aba ", h("button", { class: "link", onclick: () => PT.go("estudo") }, "Sons e gramática"), ".")
     ));
   };

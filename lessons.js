@@ -191,7 +191,7 @@
         input.disabled = true;
         const r = PT.dictCheck(input.value, answer);
         const note = r === "accent" ? "Quase perfeito! Confira os acentos: " + answer : r === "typo" ? "Quase! Tem uma letra errada. O certo é: " + answer : null;
-        return { ok: r !== "wrong", correct: answer, say, note };
+        return { ok: r !== "wrong", correct: answer, say, note, given: input.value.trim() };
       }
     };
   }
@@ -232,7 +232,7 @@
         el: h("div", { class: "stack" }, h("div", { class: "prompt" }, "Qual é a palavra?"),
           h("div", { class: "big-emoji", "aria-hidden": "true" }, it.v.e), h("p", { style: "text-align:center;font-size:1.1rem" }, it.v.d), ol.el),
         choose: ol.choose,
-        check() { const right = opts.indexOf(it.v); ol.mark(right); return { ok: ol.sel === right, correct: it.v.w, say: it.v.w }; }
+        check() { const right = opts.indexOf(it.v); ol.mark(right); return { ok: ol.sel === right, correct: it.v.w, say: it.v.w, given: (opts[ol.sel] || {}).w, q: `Qual é a palavra? ${it.v.d}` }; }
       };
     },
     "pick-def"(it, api) {
@@ -243,7 +243,7 @@
         el: h("div", { class: "stack" }, h("div", { class: "prompt" }, "O que quer dizer?"),
           h("div", { class: "row", style: "justify-content:center" }, h("div", { class: "word-hero" }, it.v.w), PT.speakBtn(it.v.w)), ol.el),
         choose: ol.choose,
-        check() { const right = opts.indexOf(it.v); ol.mark(right); return { ok: ol.sel === right, correct: it.v.d, say: it.v.w }; }
+        check() { const right = opts.indexOf(it.v); ol.mark(right); return { ok: ol.sel === right, correct: it.v.d, say: it.v.w, given: (opts[ol.sel] || {}).d, q: `O que quer dizer “${it.v.w}”?` }; }
       };
     },
     listen(it, api) {
@@ -254,7 +254,7 @@
         el: h("div", { class: "stack" }, h("div", { class: "prompt" }, "O que você ouviu?"),
           h("div", { class: "row", style: "justify-content:center;gap:16px" }, PT.speakBtn(it.v.w, { lg: true }), PT.speakBtn(it.v.w, { slow: true })), ol.el),
         choose: ol.choose,
-        check() { const right = opts.indexOf(it.v); ol.mark(right); return { ok: ol.sel === right, correct: it.v.w, say: it.v.w }; }
+        check() { const right = opts.indexOf(it.v); ol.mark(right); return { ok: ol.sel === right, correct: it.v.w, say: it.v.w, given: (opts[ol.sel] || {}).w, q: "Ouvir uma palavra e escolher qual foi (a diferença pode ser de som ou de sentido)." }; }
       };
     },
     fill(it, api) {
@@ -266,7 +266,7 @@
           h("div", { class: "ctx" }, "💭 ", s.ctx),
           h("p", { style: "font-size:1.35rem;font-weight:700" }, s.s.slice(0, i), h("span", { class: "blank" }, "   "), s.s.slice(i + s.blank.length)), ol.el),
         choose: ol.choose,
-        check() { const right = opts.indexOf(s.blank); ol.mark(right); return { ok: ol.sel === right, correct: s.s, say: s.s }; }
+        check() { const right = opts.indexOf(s.blank); ol.mark(right); return { ok: ol.sel === right, correct: s.s, say: s.s, given: opts[ol.sel], q: `Completar a frase: ${s.s.slice(0, i)}___${s.s.slice(i + s.blank.length)} (situação: ${s.ctx})` }; }
       };
     },
     order(it, api) {
@@ -289,7 +289,7 @@
         el: h("div", { class: "stack" }, h("div", { class: "prompt" }, "Monte a frase"),
           h("div", { class: "row", style: "flex-wrap:nowrap;align-items:flex-start" }, PT.tts.ok ? PT.speakBtn(s.s) : null, h("div", { class: "ctx" }, "💭 ", s.ctx)),
           line, bank),
-        check() { locked = true; return { ok: norm(answer.map((p) => p.w).join(" ")) === norm(s.s), correct: s.s, say: s.s }; }
+        check() { locked = true; const given = answer.map((p) => p.w).join(" "); return { ok: norm(given) === norm(s.s), correct: s.s, say: s.s, given, q: `Montar a frase com as palavras (situação: ${s.ctx})` }; }
       };
     },
     // Produção: escrever a palavra a partir da definição, sem opções.
@@ -298,7 +298,7 @@
       return {
         el: h("div", { class: "stack" }, h("div", { class: "prompt" }, "Escreva a palavra"),
           h("div", { class: "big-emoji", "aria-hidden": "true" }, it.v.e), h("p", { style: "text-align:center;font-size:1.1rem" }, it.v.d), box.el),
-        check() { return box.result(it.v.w); }
+        check() { return { ...box.result(it.v.w), q: `Escrever a palavra a partir da definição: ${it.v.d}` }; }
       };
     },
     // Produção: a palavra some da frase de exemplo e você escreve de volta.
@@ -308,7 +308,7 @@
         el: h("div", { class: "stack" }, h("div", { class: "prompt" }, "Escreva a palavra que falta"),
           h("p", { style: "font-size:1.35rem;font-weight:700" }, it.f.pre, h("span", { class: "blank" }, "   "), it.f.post),
           h("div", { class: "ctx" }, h("span", { "aria-hidden": "true" }, it.v.e), " ", it.v.d), box.el),
-        check() { return box.result(it.v.x); }
+        check() { return { ...box.result(it.v.x), q: `Escrever a palavra que falta: ${it.f.pre}___${it.f.post} (definição: ${it.v.d})` }; }
       };
     },
     // Falar a frase em voz alta. Falhar aqui não conta como erro: o reconhecimento também se engana.
@@ -334,7 +334,7 @@
           const r = PT.dictCheck(input.value, it.text);
           const note = r === "accent" ? "Quase perfeito! Confira os acentos e os hifens: " + it.text
             : r === "typo" ? "Quase! Tem uma letra errada. O certo é: " + it.text : null;
-          return { ok: r !== "wrong", correct: it.text, say: it.text, note };
+          return { ok: r !== "wrong", correct: it.text, say: it.text, note, given: input.value.trim(), q: "Ditado: escrever a frase que ouviu." };
         }
       };
     },
@@ -472,12 +472,12 @@
           if (!ready || checked) return;
           checked = true;
           const r = ex.check();
-          foot.replaceWith(finish(r.ok, h("div", { class: "row", style: "flex-wrap:nowrap" },
+          foot.replaceWith(finish(r.ok, h("div", { class: "stack", style: "gap:8px" }, h("div", { class: "row", style: "flex-wrap:nowrap" },
             h("div", { style: "flex:1" },
               r.note ? h("p", { class: "small" }, r.note) : null,
               !r.ok && r.correct ? h("p", {}, "Resposta certa: ", h("strong", {}, r.correct)) : null,
               r.ok ? h("p", { class: "small" }, "Resolvido: saiu da sua lista.") : h("p", { class: "small" }, "Continua na lista para a próxima vez.")),
-            r.say && PT.tts.ok ? PT.speakBtn(r.say) : null)));
+            r.say && PT.tts.ok ? PT.speakBtn(r.say) : null), r.ok ? null : PT.whyBox(r))));
           if (!r.ok && r.say) PT.speak(r.say);
         };
         checkBtn.onclick = doCheck;
@@ -604,6 +604,7 @@
               !r.ok && r.correct ? h("p", {}, "Resposta certa: ", h("strong", {}, r.correct)) : null,
               r.ok && st.combo >= 3 ? h("p", { class: "small" }, `${st.combo} seguidas!`) : null),
             r.say ? PT.speakBtn(r.say) : null),
+          r.ok ? null : PT.whyBox(r),
           cont);
         cont.focus({ preventScroll: true });
         if (!r.ok && r.say) PT.speak(r.say);

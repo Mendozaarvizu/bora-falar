@@ -42,7 +42,8 @@
       blank.textContent = q.answer; blank.classList.add("filled");
       body.append(finish(ok, h("div", { class: "stack", style: "gap:6px" },
         h("div", { class: "row", style: "flex-wrap:nowrap" }, PT.tts.ok ? PT.speakBtn(full) : null, h("p", {}, h("strong", {}, full))),
-        h("p", { class: "small" }, `${q.T.t} · ${q.part.h}`))));
+        h("p", { class: "small" }, `${q.T.t} · ${q.part.h}`),
+        ok ? null : PT.whyBox({ q: `Completar: ${q.text}`, given: opts[i], correct: q.answer }))));
       if (!ok) PT.speak(full);
     };
     btns.forEach((b, i) => (b.onclick = () => choose(i)));

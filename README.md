@@ -28,6 +28,7 @@ Plain HTML and JavaScript, with no build step and no dependencies. `index.html` 
 | `gramatica.js` | Grammar section and quizzes |
 | `escuta.js` | Short listening stories |
 | `chat.js` | AI conversation (starts the app) |
+| `tutor.js` | Weak points, AI-written practice, "Por quê?" explanations |
 | `voz.js` | Speech recognition (speaking exercises, spoken chat) and the voice test |
 | `music.js` | Background music player (no tracks yet; the button stays hidden until some are added) |
 

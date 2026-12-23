@@ -1,5 +1,5 @@
 <title>Bora Falar</title>
-<meta name="claude:search" content="A Brazilian Portuguese learning app with an interface entirely in Portuguese. Learners follow lessons grouped by CEFR level, review spaced-repetition flashcards, practise listening, pronunciation and grammar, and chat with an AI partner. It has a bright, rounded, gamified look with XP, streaks and badges, similar to popular language-learning apps.">
+<meta name="claude:search" content="A Brazilian Portuguese learning app with an interface entirely in Portuguese. Learners follow lessons grouped by CEFR level, review spaced-repetition flashcards, practise listening, pronunciation and grammar, chat with an AI partner, and train their own weak points with an AI tutor. It has a bright, rounded, gamified look with XP, streaks and badges, similar to popular language-learning apps.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:ital,wght@0,500;0,600;0,700;0,800;0,900;1,500&family=Noto+Sans:wght@400;700&display=swap">
@@ -357,6 +357,14 @@ details[open] > summary .chev { transform: rotate(90deg); }
 .say-phrase { font-size: 1.7rem; line-height: 1.35; }
 .say-phrase .heard { color: var(--good); }
 .say-phrase .missed { color: var(--bad); text-decoration: underline dotted; text-underline-offset: 5px; }
+.why { display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
+.why-text { background: var(--surface); color: var(--ink); border-radius: 12px; padding: 10px 12px; width: 100%; max-height: 38vh; overflow-y: auto; font-size: .97rem; line-height: 1.45; }
+.why-text p + p { margin-top: 6px; }
+.point { display: flex; align-items: center; gap: 10px; padding: 8px 0; }
+.point + .point { border-top: 1px solid var(--line); }
+.point .pw { color: var(--bad); text-decoration: line-through; }
+.goals { display: flex; flex-direction: column; gap: 6px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 10px 14px; font-size: .95rem; }
+.goals .done { color: var(--good); font-weight: 700; }
 .composer textarea:focus { border-color: var(--accent); outline: none; }
 .sugs { display: flex; gap: 6px; flex-wrap: wrap; }
 .sugs button { border: 1px dashed var(--accent); background: var(--surface); border-radius: 999px; padding: 6px 12px; font-size: .9rem; }
@@ -558,6 +566,7 @@ details.unit:not([open]) { gap: 0; }
 <script charset="utf-8" src="data-gramatica-quiz.js"></script>
 <script charset="utf-8" src="gramatica.js"></script>
 <script charset="utf-8" src="escuta.js"></script>
+<script charset="utf-8" src="tutor.js"></script>
 <script charset="utf-8" src="voz.js"></script>
 <script charset="utf-8" src="music.js"></script>
 <script charset="utf-8" src="chat.js"></script>

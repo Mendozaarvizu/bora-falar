@@ -64,7 +64,7 @@
   const easier = (L) => PT.LEVELS[Math.max(0, PT.LEVELS.indexOf(L) - 1)].id;
 
   function rules(scene) {
-    const name = PT.S.settings.name, L = level(scene), st = style(L);
+    const name = PT.S.settings.name, L = level(scene), st = style(L), notes = PT.learnerNotes(4);
     return `Você é um parceiro de conversa para um aluno de português do Brasil de nível ${L.id} (${L.t}) do Quadro Europeu Comum de Referência (QECR). O aluno fala espanhol.${name ? ` O nome do aluno é ${name}.` : ""} Você não sabe o gênero do aluno: evite formas marcadas por gênero até ele indicar.
 
 PERSONAGEM E CENA: ${scene.role}
@@ -73,11 +73,11 @@ REGRAS:
 1. Responda SEMPRE e SOMENTE em português do Brasil. Nunca use inglês nem espanhol, mesmo que o aluno escreva em outra língua (nesse caso, peça com carinho para ele tentar em português).
 2. Fale como uma pessoa real nessa cena: natural, informal, com expressões brasileiras comuns (a gente, tá, pra, né).
 3. Nível ${L.id}: ${st.talk} Quase sempre termine com uma pergunta para a conversa continuar.
-4. Palavras que o aluno está estudando (use algumas quando fizer sentido): ${studyWords()}.
+4. Palavras que o aluno está estudando (use algumas quando fizer sentido): ${studyWords()}.${notes ? `\n   Pontos em que ele costuma errar. Sem comentar isso, use as formas certas na sua fala e faça perguntas que peçam essas formas:\n${notes}` : ""}
 5. Não corrija os erros do aluno nem fale deles: outra pessoa faz isso. Fique sempre no personagem. Responda só com a sua fala.`;
   }
   // A correção é um pedido separado da conversa: a IA lê só a mensagem do aluno, com calma, sem fazer personagem.
-  async function correct(sample, scene, before, text, signal, spoken) {
+  async function correct(sample, scene, before, text, signal, spoken, goals) {
     const L = level(scene);
     const r = await sample.json(`Você é professor de português do Brasil e corrige a mensagem de um aluno que fala espanhol e está no nível ${L.id} do QECR.
 
@@ -91,18 +91,38 @@ COMO CORRIGIR:
 ${spoken ? "- A mensagem foi FALADA e escrita por um programa: não corrija acentos, letras trocadas nem palavras estranhas que podem ser engano da transcrição.\n" : ""}- Só marque um erro se tiver certeza. Não invente erros.
 - Procure o que vem do espanhol: palavras, gênero, falsos amigos, preposições, lugar do pronome.
 - Explique em português simples, sem traduzir, em até 12 palavras.
-
+- "tema": o tema do erro, um destes códigos: ${PT.themeList()}.
+${goals.length ? `\nMETAS DA CONVERSA ainda abertas:\n${goals.map(([i, t]) => `${i + 1}. ${t}`).join("\n")}\nEm "metas", ponha os números das que esta mensagem do aluno cumpriu, mesmo com erros. Na dúvida, não ponha.\n` : ""}
 Responda só com JSON:
-{"erros": [{"errado": "trecho copiado da mensagem", "certo": "o trecho corrigido", "porque": "explicação curta", "portunhol": true ou false}], "natural": "a mensagem dita de um jeito mais natural, ou vazio se já estiver natural"}
+{"erros": [{"errado": "trecho copiado da mensagem", "certo": "o trecho corrigido", "porque": "explicação curta", "portunhol": true ou false, "tema": "código"}], "frase": "a mensagem inteira corrigida, mudando só os erros", "metas": [], "natural": "a mensagem dita de um jeito mais natural, ou vazio se já estiver natural"}
 Se não houver erros, use "erros": [].`, { modelTier: "default", cache: false, signal });
     if (!r || !Array.isArray(r.erros)) throw { code: "invalid_json" };
     const one = (x) => String(x == null ? "" : x).replace(/\s+/g, " ").trim();
-    const lines = r.erros.filter((e) => e && one(e.errado) && one(e.certo) && one(e.errado) !== one(e.certo)).slice(0, 6)
-      .map((e) => `❌ ${one(e.errado)} → ✅ ${one(e.certo)}${one(e.porque) ? " — " + one(e.porque) : ""}${e.portunhol === true && !/portunhol/i.test(one(e.porque)) ? " (portunhol)" : ""}`);
+    const errs = r.erros.filter((e) => e && one(e.errado) && one(e.certo) && one(e.errado) !== one(e.certo)).slice(0, 6);
+    const lines = errs.map((e) => `❌ ${one(e.errado)} → ✅ ${one(e.certo)}${one(e.porque) ? " — " + one(e.porque) : ""}${e.portunhol === true && !/portunhol/i.test(one(e.porque)) ? " (portunhol)" : ""}`);
     if (!lines.length) lines.push("✅ Perfeito!");
     const nat = one(r.natural);
     if (nat && PT.norm(nat) !== PT.norm(text)) lines.push("💡 " + nat);
-    return lines.join("\n");
+    return {
+      fix: lines.join("\n"), frase: one(r.frase),
+      errs: errs.map((e) => ({ w: one(e.errado), r: one(e.certo), y: one(e.porque), es: e.portunhol === true, g: one(e.tema) })),
+      met: (Array.isArray(r.metas) ? r.metas : []).map((n) => Number(n) - 1).filter((i) => goals.some(([k]) => k === i))
+    };
+  }
+  // Três metas para a cena: duas da situação e, se houver, uma para um ponto fraco do aluno.
+  async function makeGoals(sample, scene, signal) {
+    const L = level(scene), notes = PT.learnerNotes(3);
+    const r = await sample.json(`Um aluno de português do Brasil (nível ${L.id} do QECR, fala espanhol) vai conversar por escrito nesta cena.
+CENA: ${scene.d}
+O OUTRO PERSONAGEM: ${scene.role}
+${notes ? `PONTOS FRACOS DO ALUNO:\n${notes}\n` : ""}
+Escreva 3 metas para o aluno cumprir na conversa.
+- Cada uma: até 9 palavras, em português ${L.id === "A1" ? "muito simples" : "simples"}, começando com um verbo no infinitivo (Aceitar, Perguntar, Contar...).
+- Dá para saber se foi cumprida só lendo UMA mensagem do aluno.
+- As duas primeiras são coisas para fazer na cena.${notes ? " A terceira pede uma frase em que ele vai precisar de um dos pontos fracos, sem mostrar a forma certa nem dizer que é um ponto fraco." : ""}
+Responda só com um array JSON de 3 strings.`, { modelTier: "default", cache: false, signal });
+    const g = (Array.isArray(r) ? r : []).map((x) => (typeof x === "string" ? x.replace(/\s+/g, " ").trim().slice(0, 90) : "")).filter(Boolean).slice(0, 3);
+    return g.length === 3 ? g.map((t) => ({ t })) : null;
   }
   const transcript = (msgs, scene) => msgs.map((m) => `${m.role === "user" ? "ALUNO" : scene.who.toUpperCase()}: ${m.content}`).join("\n");
 
@@ -152,11 +172,12 @@ Se não houver erros, use "erros": [].`, { modelTier: "default", cache: false, s
     const fixCtl = new AbortController(), slots = new WeakMap(), checking = new WeakSet(), failed = new WeakSet();
     const list = h("div", { class: "chat", "aria-live": "polite" });
     const sugs = h("div", { class: "sugs" });
-    const ta = h("textarea", { id: "chat-in", rows: "1", placeholder: "Sua mensagem…", "aria-label": "Sua mensagem" });
+    const ta = h("textarea", { id: "chat-in", rows: "1", placeholder: "Escreva…", "aria-label": "Sua mensagem" });
     const send = h("button", { class: "btn", "aria-label": "Enviar" }, "Enviar");
     const helpBtn = h("button", { class: "btn ghost sm" }, "💡 Me ajuda");
     const endBtn = h("button", { class: "btn ghost sm" }, "🏁 Terminar e avaliar");
     const status = h("p", { class: "small", style: "color:var(--bad)", hidden: true });
+    const goalBox = h("div", { class: "goals", hidden: true, "aria-live": "polite" });
     let ear = null, spoken = false;
     const mic = h("button", { class: "mic", type: "button", "aria-label": "Falar", title: "Falar", html: PT.MIC, hidden: !PT.canListen() });
     mic.onclick = async () => {
@@ -169,7 +190,7 @@ Se não houver erros, use "erros": [].`, { modelTier: "default", cache: false, s
       const r = await me.done;
       if (ear === me) ear = null;
       if (gone) return;
-      mic.classList.remove("on"); mic.innerHTML = PT.MIC; mic.setAttribute("aria-label", "Falar"); ta.placeholder = "Sua mensagem…";
+      mic.classList.remove("on"); mic.innerHTML = PT.MIC; mic.setAttribute("aria-label", "Falar"); ta.placeholder = "Escreva…";
       if (r.aborted) return;
       if (r.text) { spoken = true; ta.focus({ preventScroll: true }); } else say(null, PT.listenMsg(r.err));
     };
@@ -180,7 +201,7 @@ Se não houver erros, use "erros": [].`, { modelTier: "default", cache: false, s
         h("span", { style: "font-size:1.8rem" }, scene.e),
         h("div", { style: "flex:1;min-width:0" }, h("h2", {}, scene.t), h("div", { class: "small muted" }, `com ${scene.who} · nível ${level(scene).id}`)),
         h("button", { class: "link small", onclick: () => PT.confirm("Recomeçar a conversa?", "As mensagens desta conversa vão sumir.", "Recomeçar", () => { drop(scene.id); PT.startChat(scene.id, from); }) }, "Recomeçar")),
-      h("div", { class: "ctx" }, "🎬 ", scene.d),
+      h("div", { class: "ctx" }, "🎬 ", scene.d), goalBox,
       list,
       h("div", { class: "composer" }, status, sugs,
         h("div", { class: "row" }, mic, ta, send),
@@ -200,9 +221,36 @@ Se não houver erros, use "erros": [].`, { modelTier: "default", cache: false, s
     function drawFix(m) {
       const el = slots.get(m);
       if (!el) return;
-      PT.put(el, m.fix ? fixBlock(m.fix)
+      PT.put(el, m.fix ? [fixBlock(m.fix), cardBtn(m)]
         : checking.has(m) ? h("div", { class: "small muted" }, "Corrigindo…")
         : failed.has(m) ? h("button", { class: "link small", type: "button", onclick: () => check(m) }, "Corrigir esta mensagem") : null);
+    }
+    // As correções viram cartões: a forma certa, com o erro na definição e a frase corrigida de exemplo.
+    function cardBtn(m) {
+      const ws = (m.errs || []).filter((e) => e.r.length <= 60 && PT.norm(e.r) !== PT.norm(e.w));
+      if (!ws.length) return null;
+      if (m.saved) return h("div", { class: "small muted" }, "Guardado nos cartões ✓");
+      return h("button", { class: "link small", type: "button", onclick: () => {
+        PT.srs.addCustom(ws.map((e) => ({ w: e.r, e: "🛠️", d: `O certo para “${e.w}”.${e.y ? " " + e.y.charAt(0).toUpperCase() + e.y.slice(1) : ""}`, x: (m.frase || "").toLowerCase().includes(e.r.toLowerCase()) ? m.frase : "" })));
+        m.saved = 1; save(); drawFix(m);
+      } }, ws.length === 1 ? "＋ Guardar nos cartões" : `＋ Guardar ${ws.length} correções nos cartões`);
+    }
+    function drawGoals() {
+      const g = convo.goals;
+      goalBox.hidden = !g;
+      if (g) PT.put(goalBox, h("b", {}, `🎯 Suas metas · ${g.filter((x) => x.ok).length}/${g.length}`), ...g.map((x) => h("div", { class: x.ok ? "done" : "" }, (x.ok ? "✓ " : "○ ") + x.t)));
+    }
+    function reach(ids) {
+      ids.forEach((i) => { if (convo.goals[i] && !convo.goals[i].ok) { convo.goals[i].ok = 1; PT.gain(5); } });
+      if (gone) return;
+      drawGoals();
+      PT.toast("🎯", convo.goals.every((g) => g.ok) ? "Todas as metas cumpridas!" : "Meta cumprida! +5 XP");
+    }
+    async function loadGoals() {
+      if (convo.goals || convo.msgs.filter((m) => m.role === "user").length > 1) return;
+      const sample = await getSample();
+      if (!sample || aiOff || gone) return;
+      try { const g = await makeGoals(sample, scene, fixCtl.signal); if (g && !gone) { convo.goals = g; save(); drawGoals(); } } catch (e) { /* sem metas, a conversa segue igual */ }
     }
     async function check(m) {
       if (m.fix || checking.has(m)) return;
@@ -210,7 +258,15 @@ Se não houver erros, use "erros": [].`, { modelTier: "default", cache: false, s
       if (!sample || aiOff || gone) return;
       const i = convo.msgs.indexOf(m), prev = convo.msgs[i - 1];
       checking.add(m); failed.delete(m); drawFix(m);
-      try { m.fix = await correct(sample, scene, prev && prev.role === "assistant" ? prev.content : "", m.content, fixCtl.signal, m.spoken); if (!gone) save(); }
+      const open = (convo.goals || []).map((g, k) => [k, g.t, g.ok]).filter((g) => !g[2]);
+      try {
+        const r = await correct(sample, scene, prev && prev.role === "assistant" ? prev.content : "", m.content, fixCtl.signal, m.spoken, open);
+        m.fix = r.fix;
+        if (r.errs.length) { m.errs = r.errs; m.frase = r.frase; }
+        r.errs.forEach((e) => PT.points.add(e));
+        if (r.met.length) reach(r.met);
+        if (!gone) save();
+      }
       catch (e) { failed.add(m); }
       finally { checking.delete(m); if (!gone) drawFix(m); }
     }
@@ -345,7 +401,7 @@ ${transcript(convo.msgs.slice(-30), scene)}`, { modelTier: "complex", cache: fal
     endBtn.onclick = evaluate;
     ta.addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); submit(); } });
     ta.addEventListener("input", () => { ta.style.height = ""; ta.style.height = Math.min(140, ta.scrollHeight) + "px"; });
-    draw();
+    draw(); drawGoals(); loadGoals();
     const last = convo.msgs[convo.msgs.length - 1];
     if (last.role === "user") { callAI(); check(last); }
     getSample().then((s) => { if (!s) { say(null, "A conversa com IA precisa ser aberta no Claude."); send.disabled = helpBtn.disabled = endBtn.disabled = true; } });

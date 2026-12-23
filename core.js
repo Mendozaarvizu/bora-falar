@@ -87,7 +87,7 @@
   const KEY = "borafalar.v1";
   function fresh() {
     return {
-      v: 1, xp: 0, days: {}, lessons: {}, cards: {}, custom: {}, badges: {}, mistakes: {},
+      v: 1, xp: 0, days: {}, lessons: {}, cards: {}, custom: {}, badges: {}, mistakes: {}, points: {},
       stats: { answers: 0, correct: 0, reviews: 0, listenOk: 0, dictOk: 0, msgs: 0, evals: 0, bestCombo: 0, ipaOk: 0 },
       settings: { goal: 150, rate: 1, voice: "", vozIA: "buttery", ptNotes: true, name: "", night: false, music: { on: false, track: "bossa", vol: 0.4 } },
       lastActive: null, updatedAt: 0, resetAt: 0
@@ -101,6 +101,7 @@
   }
   function readLocal() { try { return JSON.parse(localStorage.getItem(KEY) || "null"); } catch (e) { return null; } }
   function writeLocal() { try { localStorage.setItem(KEY, JSON.stringify(PT.S)); } catch (e) { /* sem armazenamento local */ } }
+  PT.saveHere = writeLocal;
   PT.S = hydrate(readLocal());
   // Troca o estado sem trocar o objeto: quem guardou uma referência (uma lição aberta, os Ajustes) continua valendo.
   function setState(o) { for (const k of Object.keys(PT.S)) delete PT.S[k]; Object.assign(PT.S, o); }
@@ -133,6 +134,8 @@
     // erros para praticar: vale o registro mais recente de cada um (um erro resolvido fica marcado, não some)
     out.mistakes = { ...(b.mistakes || {}) };
     for (const [k, v] of Object.entries(a.mistakes || {})) { const w = out.mistakes[k]; if (!w || (v.t || 0) >= (w.t || 0)) out.mistakes[k] = v; }
+    out.points = { ...(b.points || {}) };
+    for (const [k, v] of Object.entries(a.points || {})) { const w = out.points[k]; if (!w || (v.t || 0) >= (w.t || 0)) out.points[k] = v; }
     out.badges = { ...(a.badges || {}) };
     for (const [k, v] of Object.entries(b.badges || {})) out.badges[k] = Math.min(v, out.badges[k] || Infinity);
     for (const k of Object.keys(out.stats)) out.stats[k] = Math.max((a.stats || {})[k] || 0, (b.stats || {})[k] || 0);
@@ -478,7 +481,7 @@
     const v = $("#view");
     PT.put(v);
     PT.views[tab](v, arg);
-    const navTab = tab === "sons" || tab === "gram" ? "estudo" : tab;
+    const navTab = tab === "sons" || tab === "gram" ? "estudo" : tab === "tutor" ? "inicio" : tab;
     document.querySelectorAll(".nav button").forEach((b) => { if (b.dataset.tab === navTab) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current"); });
     try { if (location.hash.slice(1) !== tab) history.replaceState(null, "", "#" + tab); } catch (e) { /* sem histórico */ }
     window.scrollTo(0, 0);
@@ -620,6 +623,7 @@
           h("button", { class: "link what", style: "text-align:left;color:inherit;text-decoration:none;font-weight:400", onclick: p.go }, p.what),
           h("span", { class: "small muted" }, p.min))))),
 
+      PT.tutorCard ? PT.tutorCard() : null,
       PT.mistakesCard ? PT.mistakesCard() : null,
 
       h("div", { class: "grid2" },
@@ -677,6 +681,7 @@
     $("#btn-settings").onclick = PT.openSettings;
     PT.loadVoices();
     PT.loadClaudeVoice();
+    if (PT.tutorBoot) PT.tutorBoot();
     if (tts.ok) { try { speechSynthesis.addEventListener("voiceschanged", PT.loadVoices); } catch (e) { speechSynthesis.onvoiceschanged = PT.loadVoices; } }
     PT.go((location.hash || "").slice(1) || "inicio");
     if (PT.music) PT.music.init();

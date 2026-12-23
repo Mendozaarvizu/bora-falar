@@ -74,21 +74,36 @@ REGRAS:
 2. Fale como uma pessoa real nessa cena: natural, informal, com expressões brasileiras comuns (a gente, tá, pra, né).
 3. Nível ${L.id}: ${st.talk} Quase sempre termine com uma pergunta para a conversa continuar.
 4. Palavras que o aluno está estudando (use algumas quando fizer sentido): ${studyWords()}.
-5. Depois da sua fala, escreva uma linha só com ### e, abaixo dela, a correção da ÚLTIMA mensagem do aluno, em português simples. ${st.fix}
-   - Para cada erro: ❌ trecho errado → ✅ forma certa — explicação curta (máximo 12 palavras).
-   - Se o erro vier do espanhol, escreva "portunhol" na explicação.
-   - Se estiver tudo certo: ✅ Perfeito! E, se ajudar, uma linha 💡 com um jeito mais natural de dizer.
-   - Nunca traduza. Explique só com português simples.
-
-Formato exato:
-<sua fala no personagem>
-###
-<correções>`;
+5. Não corrija os erros do aluno nem fale deles: outra pessoa faz isso. Fique sempre no personagem. Responda só com a sua fala.`;
   }
-  const split = (text) => {
-    const i = text.indexOf("###");
-    return i < 0 ? { reply: text.replace(/#+\s*$/, "").trim(), fix: "" } : { reply: text.slice(0, i).trim(), fix: text.slice(i + 3).trim() };
-  };
+  // A correção é um pedido separado da conversa: a IA lê só a mensagem do aluno, com calma, sem fazer personagem.
+  async function correct(sample, scene, before, text, signal) {
+    const L = level(scene);
+    const r = await sample.json(`Você é professor de português do Brasil e corrige a mensagem de um aluno que fala espanhol e está no nível ${L.id} do QECR.
+
+CENA: ${scene.d}
+FALA ANTERIOR (${scene.who}): ${before || "(nenhuma)"}
+MENSAGEM DO ALUNO: ${JSON.stringify(text)}
+
+COMO CORRIGIR:
+- ${style(L).fix}
+- O português falado do Brasil está certo: tá, pra, a gente vai, né, cadê, me dá, você com te. Não corrija isso, nem pontuação, nem maiúsculas.
+- Só marque um erro se tiver certeza. Não invente erros.
+- Procure o que vem do espanhol: palavras, gênero, falsos amigos, preposições, lugar do pronome.
+- Explique em português simples, sem traduzir, em até 12 palavras.
+
+Responda só com JSON:
+{"erros": [{"errado": "trecho copiado da mensagem", "certo": "o trecho corrigido", "porque": "explicação curta", "portunhol": true ou false}], "natural": "a mensagem dita de um jeito mais natural, ou vazio se já estiver natural"}
+Se não houver erros, use "erros": [].`, { modelTier: "default", cache: false, signal });
+    if (!r || !Array.isArray(r.erros)) throw { code: "invalid_json" };
+    const one = (x) => String(x == null ? "" : x).replace(/\s+/g, " ").trim();
+    const lines = r.erros.filter((e) => e && one(e.errado) && one(e.certo) && one(e.errado) !== one(e.certo)).slice(0, 6)
+      .map((e) => `❌ ${one(e.errado)} → ✅ ${one(e.certo)}${one(e.porque) ? " — " + one(e.porque) : ""}${e.portunhol === true && !/portunhol/i.test(one(e.porque)) ? " (portunhol)" : ""}`);
+    if (!lines.length) lines.push("✅ Perfeito!");
+    const nat = one(r.natural);
+    if (nat && PT.norm(nat) !== PT.norm(text)) lines.push("💡 " + nat);
+    return lines.join("\n");
+  }
   const transcript = (msgs, scene) => msgs.map((m) => `${m.role === "user" ? "ALUNO" : scene.who.toUpperCase()}: ${m.content}`).join("\n");
 
   /* ---------- lista de cenas ---------- */
@@ -114,7 +129,7 @@ Formato exato:
       PT.TRACKS.filter((T) => T.scenes.length).map((T) => h("details", { class: "wgroup scene-group", style: `--lv:${T.c}` },
         h("summary", {},
           h("span", { style: "font-size:1.5rem", "aria-hidden": "true" }, T.e),
-          h("span", { class: "stack", style: "gap:2px;flex:1;min-width:0" }, h("b", {}, `Cenas do ${T.short}`), h("span", { class: "small muted" }, `As situações das revisões do livro ${T.t}. Você faz um papel e a IA faz o outro.`)),
+          h("span", { class: "stack", style: "gap:2px;flex:1;min-width:0" }, h("b", {}, `Cenas do ${T.short}`), h("span", { class: "small muted" }, `As situações das revisões do ${T.short}. Você faz um papel e a IA faz o outro.`)),
           h("span", { class: "chev", "aria-hidden": "true", html: ICON.chev })),
         h("div", { class: "stack scene-list" }, T.scenes.map(sceneBtn)))),
       h("p", { class: "small muted" }, "Cada mensagem vale 5 XP. Ao terminar, peça uma avaliação e leve as palavras novas para os seus cartões.")));
@@ -134,6 +149,7 @@ Formato exato:
   function chat(root, scene, from) {
     let convo = load(scene.id) || { msgs: [{ role: "assistant", content: scene.open }], evaluated: false };
     let busy = false, ctl = null, gone = false;
+    const fixCtl = new AbortController(), slots = new WeakMap(), checking = new WeakSet(), failed = new WeakSet();
     const list = h("div", { class: "chat", "aria-live": "polite" });
     const sugs = h("div", { class: "sugs" });
     const ta = h("textarea", { id: "chat-in", rows: "1", placeholder: "Escreva em português…", "aria-label": "Sua mensagem" });
@@ -153,7 +169,7 @@ Formato exato:
       h("div", { class: "composer" }, status, sugs,
         h("div", { class: "row" }, ta, send),
         h("div", { class: "row", style: "gap:8px" }, helpBtn, endBtn))));
-    PT.cleanup = () => { gone = true; if (ctl) ctl.abort(); };
+    PT.cleanup = () => { gone = true; fixCtl.abort(); if (ctl) ctl.abort(); };
 
     const save = () => store(scene.id, convo);
     const scrollEnd = () => requestAnimationFrame(() => window.scrollTo({ top: document.body.scrollHeight, behavior: "smooth" }));
@@ -163,8 +179,27 @@ Formato exato:
       const ok = /Perfeito/i.test(fix) && !/❌/.test(fix);
       return h("div", { class: "fix" + (ok ? " ok" : "") }, fix.split("\n").filter((l) => l.trim()).map((l) => h("p", { html: md(l.trim()) })));
     }
+    // A correção chega à parte, às vezes com a resposta ainda sendo escrita: só o espaço dela é redesenhado.
+    function fixSlot(m) { const el = h("div", { style: "display:contents" }); slots.set(m, el); drawFix(m); return el; }
+    function drawFix(m) {
+      const el = slots.get(m);
+      if (!el) return;
+      PT.put(el, m.fix ? fixBlock(m.fix)
+        : checking.has(m) ? h("div", { class: "small muted" }, "Corrigindo…")
+        : failed.has(m) ? h("button", { class: "link small", type: "button", onclick: () => check(m) }, "Corrigir esta mensagem") : null);
+    }
+    async function check(m) {
+      if (m.fix || checking.has(m)) return;
+      const sample = await getSample();
+      if (!sample || aiOff || gone) return;
+      const i = convo.msgs.indexOf(m), prev = convo.msgs[i - 1];
+      checking.add(m); failed.delete(m); drawFix(m);
+      try { m.fix = await correct(sample, scene, prev && prev.role === "assistant" ? prev.content : "", m.content, fixCtl.signal); if (!gone) save(); }
+      catch (e) { failed.add(m); }
+      finally { checking.delete(m); if (!gone) drawFix(m); }
+    }
     function msgEl(m, i) {
-      if (m.role === "user") return h("div", { class: "msg me" }, h("div", { class: "b" }, m.content), m.fix ? fixBlock(m.fix) : null);
+      if (m.role === "user") return h("div", { class: "msg me" }, h("div", { class: "b" }, m.content), fixSlot(m));
       const simple = m.simple ? h("div", { class: "simple" }, m.simple) : null;
       const simBtn = h("button", { type: "button" }, "Mais simples");
       simBtn.onclick = () => simplify(m, simBtn);
@@ -183,15 +218,12 @@ Formato exato:
       list.append(holder); scrollEnd();
       const turns = [{ role: "user", content: rules(scene) }, ...convo.msgs.slice(-16).map((m) => ({ role: m.role, content: m.content }))];
       try {
-        const { text } = await sample(turns, { cache: false, modelTier: "quick", signal: ctl.signal, onText: ({ text }) => { bubble.textContent = split(text).reply || "…"; } });
-        const { reply, fix } = split(text);
-        const lastUser = [...convo.msgs].reverse().find((m) => m.role === "user");
-        if (lastUser && fix) lastUser.fix = fix;
-        convo.msgs.push({ role: "assistant", content: reply || "…" });
+        const { text } = await sample(turns, { cache: false, modelTier: "default", signal: ctl.signal, onText: ({ text }) => { bubble.textContent = text.trim() || "…"; } });
+        convo.msgs.push({ role: "assistant", content: text.trim() || "…" });
         save(); say(null, "");
       } catch (e) {
         if (e && e.code === "cancelled") {
-          const part = e.text ? split(e.text).reply : "";
+          const part = e.text ? e.text.trim() : "";
           if (part) { convo.msgs.push({ role: "assistant", content: part }); save(); }
         } else {
           say(null, errCopy(e));
@@ -212,11 +244,13 @@ Formato exato:
       if (!text) return;
       ta.value = ""; ta.style.height = "";
       PT.put(sugs);
-      convo.msgs.push({ role: "user", content: text.slice(0, 1000) });
+      const mine = { role: "user", content: text.slice(0, 1000) };
+      convo.msgs.push(mine);
       save(); draw();
       PT.S.stats.msgs++;
       PT.gain(5, { c: 1 });
       callAI();
+      check(mine);
     }
     async function simplify(m, btn) {
       const sample = await getSample();
@@ -225,7 +259,7 @@ Formato exato:
       try {
         const target = easier(level(scene));
         const how = target === "A1" ? "bem simples (nível A1), com palavras muito comuns e frases de até 6 palavras" : `mais simples (nível ${target}), com palavras mais comuns e frases mais curtas`;
-        const { text } = await sample(`Reescreva esta fala em português do Brasil ${how}. Não traduza para outra língua. Responda só com a fala reescrita.\n\nFala: "${m.content}"`, { modelTier: "quick" });
+        const { text } = await sample(`Reescreva esta fala em português do Brasil ${how}. Não traduza para outra língua. Responda só com a fala reescrita.\n\nFala: "${m.content}"`, { modelTier: "default" });
         m.simple = text.trim(); save(); draw();
       } catch (e) { btn.disabled = false; btn.textContent = "Mais simples"; say(null, errCopy(e)); }
     }
@@ -235,7 +269,7 @@ Formato exato:
       helpBtn.disabled = true;
       PT.put(sugs, h("span", { class: "small muted" }, "Pensando em ideias…"));
       try {
-        const arr = await sample.json(`Cena: ${scene.role}\n\nConversa até agora:\n${transcript(convo.msgs.slice(-8), scene)}\n\nSugira 3 respostas curtas (máximo 12 palavras cada) que o ALUNO poderia mandar agora, em português do Brasil natural, que um aluno de nível ${level(scene).id} do QECR consiga escrever. Responda só com um array JSON de 3 strings.`, { modelTier: "quick", cache: false });
+        const arr = await sample.json(`Cena: ${scene.role}\n\nConversa até agora:\n${transcript(convo.msgs.slice(-8), scene)}\n\nSugira 3 respostas curtas (máximo 12 palavras cada) que o ALUNO poderia mandar agora, em português do Brasil natural, que um aluno de nível ${level(scene).id} do QECR consiga escrever. Responda só com um array JSON de 3 strings.`, { modelTier: "default", cache: false });
         const list3 = (Array.isArray(arr) ? arr : []).map(String).filter(Boolean).slice(0, 3);
         PT.put(sugs, ...list3.map((s) => h("button", { type: "button", onclick: () => { ta.value = s; ta.focus(); } }, s)));
       } catch (e) { PT.put(sugs); say(null, errCopy(e)); }
@@ -255,7 +289,7 @@ Responda só com JSON neste formato:
 Em "palavras", inclua de 3 a 5 palavras ou expressões úteis para esta cena, adequadas ao nível ${level(scene).id}, que o aluno ainda não usa bem.
 
 Conversa:
-${transcript(convo.msgs.slice(-30), scene)}`, { cache: false });
+${transcript(convo.msgs.slice(-30), scene)}`, { modelTier: "complex", cache: false });
         const words = Array.isArray(r.palavras) ? r.palavras.filter((x) => x && x.w && x.d).slice(0, 5) : [];
         let xpNote = null;
         if (!convo.evaluated) {
@@ -290,10 +324,11 @@ ${transcript(convo.msgs.slice(-30), scene)}`, { cache: false });
     ta.addEventListener("input", () => { ta.style.height = ""; ta.style.height = Math.min(140, ta.scrollHeight) + "px"; });
     draw();
     const last = convo.msgs[convo.msgs.length - 1];
-    if (last.role === "user") callAI();
+    if (last.role === "user") { callAI(); check(last); }
     getSample().then((s) => { if (!s) { say(null, "A conversa com IA precisa ser aberta no Claude."); send.disabled = helpBtn.disabled = endBtn.disabled = true; } });
     scrollEnd();
   }
 
   PT.boot();
+  PT.resumeVoiceTest();
 })();

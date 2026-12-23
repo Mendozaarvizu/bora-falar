@@ -161,7 +161,8 @@
       if (sync.again) { sync.again = false; flush(); }
     }
   }
-  async function connect() {
+  // Só grava na conta depois de ler o que está lá: sem isso, um progresso vazio poderia cobrir o salvo.
+  async function connect(tries = 0) {
     const cl = window.claude;
     if (!cl || typeof cl.use !== "function") return;
     try {
@@ -173,7 +174,10 @@
       await pull();
       sync.cloud = true;
       flush();
-    } catch (e) { sync.cloud = false; }
+    } catch (e) {
+      sync.cloud = false; sync.ref = null;
+      if (tries < 5) setTimeout(() => connect(tries + 1), 4000 * (tries + 1));
+    }
   }
   // Busca o que está na conta e junta com o que está aqui. Roda ao abrir e cada vez que a aba volta para a frente,
   // para uma aba aberta há dias não mostrar (nem salvar) um progresso velho.
@@ -183,7 +187,8 @@
     if (!sync.ref) return;
     lastPull = Date.now();
     const snap = await sync.ref.get();
-    if (!snap.exists) return;
+    // um “não existe” vindo do cache não prova que a conta está vazia
+    if (!snap.exists) { if (snap.metadata && snap.metadata.fromCache) throw new Error("sem resposta da conta"); return; }
     const before = stamp(PT.S);
     setState(merge(PT.S, JSON.parse(JSON.stringify(snap.data()))));
     if (stamp(PT.S) === before) return;
@@ -476,6 +481,7 @@
         seg([[50, "Leve · 50"], [100, "Normal · 100"], [150, "Sério · 150"], [250, "Intenso · 250"]], S.settings.goal, (v) => (S.settings.goal = v)),
         h("span", { class: "small muted" }, "Para 30 minutos por dia, 150 XP é um bom alvo.")),
       voiceField,
+      h("button", { class: "btn ghost block", type: "button", onclick: () => { close(); PT.startVoiceTest(); } }, "🎙 Teste de voz"),
       h("div", { class: "field" }, h("span", { class: "label" }, "Velocidade da voz"),
         seg([[0.8, "Mais devagar"], [1, "Normal"], [1.15, "Mais rápida"]], S.settings.rate, (v) => (S.settings.rate = v))),
       h("div", { class: "field" }, h("span", { class: "label" }, "Diferenças de Portugal 🇵🇹"),

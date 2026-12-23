@@ -117,7 +117,7 @@
 
   T.units.push({
     id: "bz6", n: 6, t: "Revisão: capítulos 1 a 5", e: "🔁", c: "#475569",
-    d: "Uma lição de revisão e seis cenas para praticar com a IA, como no livro",
+    d: "Uma lição de revisão e seis cenas para praticar com a IA",
     scenes: ["bz-c1", "bz-c2", "bz-c3", "bz-c4", "bz-c5", "bz-c6"],
     lessons: [
       {
@@ -126,7 +126,7 @@
           "Revisão dos capítulos 1 a 5: acidentes e hospital, tarefas e favores, apresentações, família e férias.",
           "Gramática para revisar: **futuro simples** (**farei, será**) · **imperativo** (**compre, traga**) · **embora / antes que + subjuntivo** · **voz passiva** · **se + futuro do subjuntivo** · **condicional** (**adoraria, deveria**).",
           "Para mudar um plano: [[Podemos remarcar?]] · **Dá para adiantar para as dez?** · **Desculpa, tive um imprevisto.**",
-          "Depois desta lição, faça as **cenas** com a IA, logo abaixo na trilha: cada uma é uma situação real do livro, e você faz o seu papel."
+          "Depois desta lição, faça as **cenas** com a IA, logo abaixo na trilha: cada uma é uma situação real, e você faz o seu papel."
         ],
         pt: "Em Portugal se diz mais **marcar para outro dia** do que remarcar. E **imprevisto** é igual.",
         v: [

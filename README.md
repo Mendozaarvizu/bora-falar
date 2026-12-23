@@ -28,6 +28,7 @@ Plain HTML and JavaScript, with no build step and no dependencies. `index.html` 
 | `gramatica.js` | Grammar section and quizzes |
 | `escuta.js` | Short listening stories |
 | `chat.js` | AI conversation (starts the app) |
+| `voz.js` | Voice test: Claude voice, speech recognition, microphone |
 | `music.js` | Background music player (no tracks yet; the button stays hidden until some are added) |
 
 The app is published as a Claude artifact. It uses the artifact runtime (`window.claude`) for AI features and for syncing progress across devices. Without that runtime, lessons, cards, and drills still work and progress is kept in `localStorage`. AI stories and chat are unavailable. Speech uses the browser's built-in voices.

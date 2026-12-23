@@ -364,7 +364,7 @@
 
   T.units.push({
     id: "bz12", n: 12, t: "Revisão: capítulos 7 a 11", e: "🔁", c: "#334155",
-    d: "Uma lição de revisão e seis cenas para praticar com a IA, como no livro",
+    d: "Uma lição de revisão e seis cenas para praticar com a IA",
     scenes: ["bz-c7", "bz-c8", "bz-c9", "bz-c10", "bz-c11", "bz-c12"],
     lessons: [
       {

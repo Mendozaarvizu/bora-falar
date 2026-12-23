@@ -22,17 +22,25 @@
   // prontas ("partial") segura você nele; um nível sem unidades quer dizer que você já passou do anterior.
   PT.currentLevel = () => PT.LEVELS.find((L) => L.partial || !L.units.length || L.units.some((u) => u.lessons.some((l) => !isDone(l)))) || PT.LEVELS[PT.LEVELS.length - 1];
 
-  PT.views.trilha = function (root) {
+  // A aba tem dois lados: as lições e os sons (a trilha de pronúncia). side lembra o último enquanto o app está aberto.
+  let side = "licoes";
+  PT.views.trilha = function (root, arg) {
+    if (arg === "sons" || arg === "licoes") side = arg;
     const nl = PT.nextLesson(), saved = readOpen(), cur = PT.currentLevel();
     const main = PT.mainLessons(), mainDone = main.filter(isDone).length;
+    const snd = PT.soundLessons(), top = document.querySelector(".top");
+    const sideBtn = (id, t, a, b) => h("button", { type: "button", "aria-pressed": String(side === id), onclick: () => { if (side !== id) PT.go("trilha", id); } }, h("b", {}, t), h("span", {}, `${a}/${b}`));
     root.append(h("div", { class: "stack" },
-      h("div", {}, h("h1", {}, "Trilha"),
-        h("p", { class: "muted" }, `Organizada pelos níveis do Quadro Europeu Comum de Referência, do A1 ao C2. ${mainDone} de ${main.length} lições completas na trilha principal${PT.TRACKS.length ? ", e há caminhos opcionais em alguns níveis" : ""}. Você pode fazer em qualquer ordem.`)),
-      PT.LEVELS.map((L) => levelSection(L, L.id in saved ? saved[L.id] : L === cur, nl, cur))));
+      h("h1", {}, "Trilha"),
+      h("div", { class: "sides", role: "group", "aria-label": "O que aprender", style: `--top:${top ? top.offsetHeight : 0}px` },
+        sideBtn("licoes", "Lições", mainDone, main.length), sideBtn("sons", "Sons", snd.filter(isDone).length, snd.length)),
+      side === "sons" ? PT.soundPath() : [
+        h("p", { class: "muted small" }, `Do A1 ao C2, os níveis do Quadro Europeu${PT.TRACKS.length ? ". Alguns têm um caminho opcional" : ""}. Você pode fazer em qualquer ordem.`),
+        PT.LEVELS.map((L) => levelSection(L, L.id in saved ? saved[L.id] : L === cur, nl, cur))]));
     // Abre já na sua próxima lição (as unidades completas ficam fechadas), em vez de no topo da página.
     setTimeout(() => {
       if (PT.tab !== "trilha" || document.body.classList.contains("focus")) return;
-      const n = [...root.querySelectorAll("details.cefr[open] .node.next")].find((x) => x.offsetParent);
+      const n = [...root.querySelectorAll(".node.next")].find((x) => x.offsetParent);
       if (n) n.scrollIntoView({ block: "center" });
     }, 60);
   };
@@ -470,7 +478,7 @@
     PT.mistakes.prune();
     let tries = {}, solved = new Set(); // por chave: os acertos de cada tentativa, e o que já saiu da lista
     PT.runSession({
-      title: "Meus erros", back: "inicio", doneTitle: "Erros praticados!",
+      title: "Meus erros", back: PT.tab === "tutor" ? "tutor" : PT.from("praticar"), doneTitle: "Erros praticados!",
       make: () => { tries = {}; solved = new Set(); return mistakeItems(); },
       render(it, body, done, st, items) {
         const finish = (ok, lines) => {
@@ -537,8 +545,8 @@
     let onEnter = null, onNum = null, inEx = false;
 
     closeBtn.onclick = () => {
-      if (inEx && st.idx > 0) PT.confirm("Sair da lição?", "Você perde o progresso desta lição (o XP que já ganhou fica).", "Sair", () => PT.go("trilha"));
-      else PT.go("trilha");
+      if (inEx && st.idx > 0) PT.confirm("Sair da lição?", "Você perde o progresso desta lição (o XP que já ganhou fica).", "Sair", () => PT.go("trilha", "licoes"));
+      else PT.go("trilha", "licoes");
     };
     const onKey = (e) => {
       if (PT.keysOff(e)) return;
@@ -676,7 +684,7 @@
           h("small", {}, "A explicação completa desta lição, com tabelas e mais exemplos.")) : null,
         h("div", { class: "stack", style: "width:100%;gap:10px" },
           nl ? h("button", { class: "btn block", onclick: () => PT.startLesson(nl.id) }, `Próxima: ${nl.t}`) : null,
-          h("button", { class: "btn ghost block", onclick: () => PT.go("trilha") }, "Voltar à trilha"))));
+          h("button", { class: "btn ghost block", onclick: () => PT.go("trilha", "licoes") }, "Voltar à trilha"))));
     }
 
     practice && !o.explain ? startEx() : explain();

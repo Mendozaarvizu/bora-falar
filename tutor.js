@@ -276,16 +276,7 @@ A frase do aluno está correta em português do Brasil (vale o falado), sem o er
     PT.cleanup = () => { ctl.abort(); if (base) base(); };
   }
 
-  /* ---------- a tela e o cartão do início ---------- */
-  PT.tutorCard = function () {
-    const n = PT.points.pending().length;
-    if (!n && PT.mistakes.pending().filter((k) => !/^[pz]:/.test(k)).length < 3) return null;
-    const top = PT.points.pending()[0];
-    return h("button", { class: "gunlock", type: "button", onclick: () => PT.go("tutor") },
-      h("span", { class: "label" }, "🧑‍🏫 Seu tutor"),
-      h("b", {}, n ? (n === 1 ? "1 ponto fraco para treinar" : `${n} pontos fracos para treinar`) : "Um treino feito para você"),
-      h("small", {}, top ? `Por exemplo: “${top[1].w}” → “${top[1].r}”` : "Exercícios novos, escritos a partir dos seus erros."));
-  };
+  /* ---------- a tela ---------- */
   PT.views.tutor = function (root) {
     const pts = PT.points.pending(), groups = new Map(), done = PT.points.solved(), can = focus().length >= 2;
     pts.forEach(([k, p]) => { const g = theme(p.g) || p.g === "vocabulario" ? p.g : "outro"; if (!groups.has(g)) groups.set(g, []); groups.get(g).push([k, p]); });
@@ -293,7 +284,7 @@ A frase do aluno está correta em português do Brasil (vale o falado), sem o er
     const start = h("button", { class: "btn block", type: "button", disabled: !can, onclick: PT.startTutor }, "Treinar agora");
     PT.ai().then((s) => { if (!s) { note.hidden = false; start.disabled = true; } });
     root.append(h("div", { class: "stack", style: "gap:20px" },
-      h("div", {}, h("h1", {}, "Seu tutor"), h("p", { class: "muted" }, "Ele junta as correções das suas conversas e os erros dos exercícios, e escreve um treino novo só para você.")),
+      h("div", { class: "stack", style: "gap:4px" }, PT.backLink("praticar", "Praticar"), h("h1", {}, "Seu tutor"), h("p", { class: "muted" }, "Ele junta as correções das suas conversas e os erros dos exercícios, e escreve um treino novo só para você.")),
       note, start,
       can ? null : h("p", { class: "small muted" }, "Ainda faltam pistas. Converse com a IA ou faça uma lição, e o tutor começa a trabalhar."),
       pts.length ? h("section", { class: "stack", style: "gap:14px" },

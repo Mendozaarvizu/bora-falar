@@ -1,4 +1,4 @@
-/* Laboratório de sons: fonética do português com o AFI.
+/* Guia dos sons: fonética do português com o AFI.
    Pronúncia de referência: Brasil = padrão mais comum do Sudeste; Portugal = Lisboa. */
 window.PT = window.PT || {};
 

@@ -239,7 +239,7 @@
     tts.voice = tts.voices.find((v) => v.voiceURI === pref)
       || br.find((v) => /Luciana|Google|Francisca|Thalita|Natural/i.test(v.name))
       || br[0] || tts.voices[0] || null;
-    // voz de Portugal, só para comparar no Laboratório de sons
+    // voz de Portugal, só para comparar no Guia dos sons
     tts.voicePT = tts.voices.find((v) => /pt[-_]PT/i.test(v.lang)) || null;
     // uma voz de mulher e uma de homem, para os personagens (os aparelhos só dizem o nome da voz)
     const is = (g) => (v) => v && DEV[g].test(v.name), of = (g) => (is(g)(tts.voice) ? tts.voice : br.find(is(g)) || null);
@@ -519,7 +519,20 @@
     $("#chip-level").textContent = "Nv " + PT.levelOf(S.xp);
   };
   PT.views = {};
+  // Cinco abas, uma tarefa cada: Hoje (inicio), Trilha, Praticar, Conversa e Guia (estudo).
+  // As outras telas moram dentro de uma delas; PARENT diz qual botão fica aceso.
+  const PARENT = { cartoes: "praticar", tutor: "praticar", sons: "estudo", gram: "estudo" };
+  const OLD = { ouvir: "praticar" }; // endereços de versões antigas
+  // Para onde volta um treino: para o Hoje, se saiu dele; se não, para a tela indicada.
+  PT.from = (tab) => (PT.tab === "inicio" ? "inicio" : tab);
+  PT.backLink = (tab, label) => h("button", { class: "link small", type: "button", style: "text-decoration:none;align-self:flex-start", onclick: () => PT.go(tab) }, "← " + label);
+  // Uma linha de lista que abre alguma coisa. o: { e, t, sub, go, done, off }
+  PT.rowBtn = (o) => h("button", { class: "lrow" + (o.done ? " done" : ""), type: "button", onclick: o.go, disabled: !!o.off },
+    h("span", { class: "e", "aria-hidden": "true" }, o.e),
+    h("span", { class: "tx" }, h("b", {}, o.t), o.sub ? h("small", {}, o.sub) : null),
+    o.done ? h("span", { class: "tick", role: "img", "aria-label": "Feito" }, "✓") : h("span", { class: "chev", "aria-hidden": "true", html: ICON.chev }));
   PT.go = function (tab, arg) {
+    if (OLD[tab]) tab = OLD[tab];
     if (PT.cleanup) { try { PT.cleanup(); } catch (e) { /* nada */ } PT.cleanup = null; }
     PT.hush();
     document.body.classList.remove("focus");
@@ -528,7 +541,7 @@
     const v = $("#view");
     PT.put(v);
     PT.views[tab](v, arg);
-    const navTab = tab === "sons" || tab === "gram" ? "estudo" : tab === "tutor" ? "inicio" : tab;
+    const navTab = PARENT[tab] || tab;
     document.querySelectorAll(".nav button").forEach((b) => { if (b.dataset.tab === navTab) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current"); });
     try { if (location.hash.slice(1) !== tab) history.replaceState(null, "", "#" + tab); } catch (e) { /* sem histórico */ }
     window.scrollTo(0, 0);
@@ -640,61 +653,47 @@
     const S = PT.S, t = PT.today(), goal = S.settings.goal, sk = PT.streak();
     const frac = Math.min(1, t.xp / goal), C = 2 * Math.PI * 42;
     const phrase = PT.PHRASES[todayNum() % PT.PHRASES.length];
-    const nl = PT.nextLesson();
-    const counts = PT.srs ? PT.srs.counts() : { due: 0, fresh: 0, total: 0 };
-    const reviewN = counts.due + counts.fresh;
+    const nl = PT.nextLesson(), again = !!(S.lessons[nl.id] || {}).done;
+    const counts = PT.srs.counts(), reviewN = counts.due + counts.fresh;
+    const wrong = PT.mistakes.pending().length, weak = PT.points.pending().length;
+    // o treino de ouvido do dia alterna, para variar
+    const ear = todayNum() % 2 ? { t: "Ditado", go: PT.startDictation } : { t: "Pares mínimos", go: PT.startPairs };
 
     const plan = [
-      { done: t.l >= 1, what: "Fazer uma lição", min: "≈ 8 min", go: () => PT.startLesson(nl.id) },
-      { done: t.r >= 20 || (t.r > 0 && reviewN === 0), what: counts.total ? "Revisar os cartões" : "Revisar os cartões (faça uma lição antes)", min: "≈ 7 min", go: () => PT.go("cartoes") },
-      { done: t.o >= 10, what: "Treinar o ouvido", min: "≈ 6 min", go: () => PT.go("ouvir") },
-      { done: t.c >= 6, what: "Conversar com a IA", min: "≈ 10 min", go: () => PT.go("conversa") }
+      { e: "🃏", t: "Revisar cartões", sub: reviewN ? `${reviewN} para hoje` : counts.total ? "Tudo em dia" : "Faça uma lição antes",
+        done: t.r >= 20 || (t.r > 0 && reviewN === 0), go: () => (reviewN ? PT.startReview() : PT.go("cartoes")) },
+      { e: "👂", t: "Treinar o ouvido", sub: `${ear.t} · ≈ 5 min`, done: t.o >= 8, go: ear.go, off: !tts.ok },
+      { e: "💬", t: "Conversar com a IA", sub: "≈ 10 min", done: t.c >= 6, go: () => PT.go("conversa") }
     ];
-    const earned = PT.BADGES.filter((b) => S.badges[b.id]).sort((a, b) => S.badges[b.id] - S.badges[a.id]).slice(0, 3);
+    const lesson = t.l >= 1, all = lesson && plan.every((p) => p.done);
+    // Só aparece quando tem o que praticar; não conta no plano.
+    const extra = wrong ? { e: "🎯", t: "Meus erros", sub: wrong === 1 ? "1 para praticar" : `${wrong} para praticar`, go: PT.startMistakes }
+      : weak ? { e: "🧑‍🏫", t: "Seu tutor", sub: weak === 1 ? "1 ponto fraco para treinar" : `${weak} pontos fracos para treinar`, go: () => PT.go("tutor") } : null;
 
-    root.append(h("div", { class: "stack" },
-      h("div", { class: "hello" },
-        h("h1", {}, greeting()),
-        h("div", { class: "phrase" }, PT.speakBtn(phrase[0]),
-          h("div", {}, h("div", { class: "label" }, "Frase do dia"), h("q", {}, phrase[0]), h("div", { class: "small muted" }, phrase[1])))),
+    root.append(h("div", { class: "stack", style: "gap:20px" },
+      h("h1", {}, greeting()),
 
-      h("section", { class: "panel goal", "aria-label": "Meta de hoje" },
-        h("div", { class: "big-ring", html: `<svg viewBox="0 0 100 100"><circle class="track" cx="50" cy="50" r="42"/><circle class="fill" cx="50" cy="50" r="42" stroke-dasharray="${C}" stroke-dashoffset="${C * (1 - frac)}"/></svg><div class="mid"><div>${t.xp}<small>de ${goal} XP</small></div></div>` }),
+      h("section", { class: "goal", "aria-label": "Meta de hoje" },
+        h("div", { class: "big-ring", html: `<svg viewBox="0 0 100 100"><circle class="track" cx="50" cy="50" r="42"/><circle class="fill" cx="50" cy="50" r="42" stroke-dasharray="${C}" stroke-dashoffset="${C * (1 - frac)}"/></svg><div class="mid"><div>${t.xp}<small>de ${goal}</small></div></div>` }),
         h("div", {},
           h("h2", {}, t.xp >= goal ? "Meta batida! 🎉" : `Faltam ${goal - t.xp} XP hoje`),
-          h("p", { class: "muted small" }, sk > 0 ? `🔥 ${sk} ${sk === 1 ? "dia seguido" : "dias seguidos"}. Não perca a sequência!` : "Estude hoje para começar uma sequência."),
+          h("p", { class: "muted small" }, sk > 0 ? `🔥 ${sk} ${sk === 1 ? "dia seguido" : "dias seguidos"}` : "Estude hoje para começar uma sequência."),
           weekStrip())),
 
       h("section", { class: "next-card", style: `--u:${nl.unit.c}` },
         h("div", {},
-          h("div", { class: "label" }, (S.lessons[nl.id] || {}).done ? "Praticar de novo" : `Próxima lição · ${nl.unit.lvl} · ${nl.unit.t}`),
+          h("div", { class: "label" }, again ? "Praticar de novo" : lesson ? "✓ Lição de hoje feita · Próxima" : `Próxima lição · ${nl.unit.lvl} · ${nl.unit.t}`),
           h("h2", {}, nl.t),
-          h("button", { class: "btn", onclick: () => PT.startLesson(nl.id) }, (S.lessons[nl.id] || {}).done ? "Praticar" : "Começar lição")),
+          h("button", { class: "btn", onclick: () => PT.startLesson(nl.id) }, again ? "Praticar" : "Começar lição")),
         h("div", { class: "e", "aria-hidden": "true" }, nl.e)),
 
-      h("section", { class: "panel" },
-        h("div", { class: "row", style: "margin-bottom:6px" }, h("h2", { style: "margin-right:auto" }, "Plano de hoje"), h("span", { class: "label" }, "≈ 30 min")),
-        h("ul", { class: "plan" }, plan.map((p) => h("li", { class: p.done ? "done" : "" },
-          h("span", { class: "tick", "aria-hidden": "true" }, "✓"),
-          h("button", { class: "link what", style: "text-align:left;color:inherit;text-decoration:none;font-weight:400", onclick: p.go }, p.what),
-          h("span", { class: "small muted" }, p.min))))),
+      h("section", { class: "stack", style: "gap:8px" },
+        h("div", { class: "row" }, h("h2", { style: "margin-right:auto" }, "Depois da lição"),
+          all ? h("span", { class: "small muted" }, "Plano de hoje completo ✓") : null),
+        h("div", { class: "lrows" }, plan.map(PT.rowBtn), extra ? PT.rowBtn(extra) : null)),
 
-      PT.tutorCard ? PT.tutorCard() : null,
-      PT.mistakesCard ? PT.mistakesCard() : null,
-
-      h("div", { class: "grid2" },
-        h("button", { class: "tile", onclick: () => (reviewN ? PT.startReview() : PT.go("cartoes")) }, h("span", { class: "e" }, "🃏"), h("b", {}, "Revisar cartões"), h("span", { class: "small muted" }, reviewN ? `${reviewN} para hoje` : "Nada para hoje")),
-        h("button", { class: "tile", onclick: () => PT.startDictation() }, h("span", { class: "e" }, "✍️"), h("b", {}, "Ditado rápido"), h("span", { class: "small muted" }, "Ouça e escreva")),
-        h("button", { class: "tile", onclick: () => PT.startPairs() }, h("span", { class: "e" }, "👂"), h("b", {}, "Pares mínimos"), h("span", { class: "small muted" }, "avó ou avô?")),
-        h("button", { class: "tile", onclick: () => PT.go("conversa") }, h("span", { class: "e" }, "💬"), h("b", {}, "Conversar"), h("span", { class: "small muted" }, "Pratique com a IA"))),
-
-      PT.bonusCard ? PT.bonusCard() : null,
-
-      h("section", { class: "stack", style: "gap:10px" },
-        h("div", { class: "row" }, h("h2", { style: "margin-right:auto" }, "Conquistas"), h("button", { class: "link", onclick: () => PT.go("perfil") }, "Ver todas")),
-        earned.length
-          ? h("div", { class: "badges" }, earned.map((b) => h("div", { class: "badge" }, h("span", { class: "e" }, b.e), h("b", {}, b.t))))
-          : h("p", { class: "muted small" }, `Nenhuma ainda. Complete a primeira lição para ganhar “${PT.BADGES[0].t}”.`))
+      h("div", { class: "phrase" }, PT.speakBtn(phrase[0]),
+        h("div", {}, h("div", { class: "label" }, "Frase do dia"), h("q", {}, phrase[0]), h("div", { class: "small muted" }, phrase[1])))
     ));
   };
 

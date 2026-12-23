@@ -4,16 +4,20 @@ Bora Falar is a Brazilian Portuguese learning app that runs in the browser. It t
 
 ## What's in it
 
-- **Trilha (path):** lessons grouped by CEFR level (A1, A2, …). Each lesson has recognition exercises, typed answers, "Monte a frase" sentence building, and review words from earlier lessons. A2 also offers **Caminho opcional B** (Optional Path B), a separate 12-chapter path that does not count toward finishing the level.
-- **Cartões:** spaced-repetition flashcards in rounds of 20, with the word shown in an example sentence.
-- **Ouvir:** short AI-written stories with comprehension questions (6 built-in stories as a fallback), minimal pairs, "Repita comigo", quick dictation, and "Fale a diferença" (say both words of a pair and see which one speech recognition heard).
-- **Sons e gramática:**
-  - *Trilha de sons:* a pronunciation path (8 units).
-  - *Gramática:* grammar topics that unlock as you finish path lessons, with a practice quiz for each topic.
-  - A search box covers both, and each lesson links to its grammar pages.
+The app has five tabs, each with one job.
+
+- **Hoje (today):** the next lesson, the daily goal, and a short list of what to practise.
+- **Trilha (path):** learn something new. A switch at the top picks one of two paths:
+  - *Lições:* lessons grouped by CEFR level (A1, A2, …). Each lesson has recognition exercises, typed answers, "Monte a frase" sentence building, and review words from earlier lessons. A2 also offers **Caminho opcional B** (Optional Path B), a separate 12-chapter path that does not count toward finishing the level.
+  - *Sons:* a pronunciation path (8 units) with listening exercises and recordings of your own voice.
+- **Praticar (practise):**
+  - *Lembrar:* spaced-repetition flashcards in rounds of 20, mistakes from lessons, quizzes and sound exercises ("Meus erros"), an AI tutor for your weak points, and a mixed grammar quiz.
+  - *Ouvir:* short AI-written stories with comprehension questions (6 built-in stories as a fallback), dictation, and minimal pairs.
+  - *Falar:* "Repita comigo", and "Fale a diferença" (say both words of a pair and see which one speech recognition heard).
 - **Conversa:** role-play chats with an AI partner matched to your level.
-- **Meus erros:** mistakes from lessons, quizzes and sound exercises, gathered for review.
-- **Progress:** XP, streaks, goals, and badges.
+- **Guia (reference):** a search box, a guide to the sounds of Brazil and Portugal, and grammar topics that unlock as you finish path lessons. Each lesson links to its grammar pages.
+
+XP, streaks, goals, and badges are in the profile, which opens from the level button.
 
 ## How it runs
 
@@ -22,11 +26,11 @@ Plain HTML and JavaScript, with no build step and no dependencies. `index.html` 
 | Files | Purpose |
 |---|---|
 | `data-*.js` | Content: lessons, levels, sounds, grammar, quiz questions |
-| `core.js` | State, saving, home screen, profile |
+| `core.js` | State, saving, navigation, home screen, profile |
 | `lessons.js` | Path and lesson exercises |
-| `practice.js` | Flashcards, dictation, listening drills |
-| `sons.js`, `trilha-sons.js` | Sound lab and pronunciation path |
-| `gramatica.js` | Grammar section and quizzes |
+| `practice.js` | The Praticar tab: flashcards, dictation, listening drills |
+| `sons.js`, `trilha-sons.js` | Sound guide and pronunciation path |
+| `gramatica.js` | The Guia tab: search, grammar pages and quizzes |
 | `escuta.js` | Short listening stories |
 | `chat.js` | AI conversation (starts the app) |
 | `tutor.js` | Weak points, AI-written practice, "Por quê?" explanations |

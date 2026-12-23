@@ -1,4 +1,4 @@
-/* Aba "Sons e gramática": o Laboratório de sons e a gramática, que cresce com a trilha principal */
+/* Aba "Guia": o guia dos sons e a gramática, que cresce com a trilha principal */
 (function () {
   const PT = window.PT;
   const { h, md, ICON } = PT;
@@ -65,7 +65,7 @@
     const pool = T ? questions(T) : PT.GRAM.flatMap(questions);
     PT.runSession({
       title: T ? `Gramática · ${T.t}` : "Gramática · um pouco de tudo",
-      back: T ? "gram" : "estudo", backArg: T ? T.id : undefined, doneTitle: "Prática completa!",
+      back: T ? "gram" : PT.from("praticar"), backArg: T ? T.id : undefined, doneTitle: "Prática completa!",
       make: () => PT.shuffle(pool).slice(0, T ? 8 : 10),
       render(q, body, done, st) {
         PT.gramAsk(q, body, st, (ok, lines) => {
@@ -75,7 +75,7 @@
           return PT.feedbackBar(ok, lines, () => done({ ok, xp: ok ? 3 : 0 }), st);
         });
       },
-      summary: (st, items) => h("p", { class: "muted" }, `${st.ok} de ${items.length} certas.` + (st.ok < items.length ? " As que você errou foram para “Meus erros”, na tela inicial." : ""))
+      summary: (st, items) => h("p", { class: "muted" }, `${st.ok} de ${items.length} certas.` + (st.ok < items.length ? " As que você errou foram para “Meus erros”, na aba Praticar." : ""))
     });
   };
 
@@ -93,17 +93,14 @@
     };
     input.oninput = search;
     root.append(h("div", { class: "stack", style: "gap:20px" },
-      h("div", {}, h("h1", {}, "Sons e gramática"), h("p", { class: "muted" }, "O que está por trás das lições: como o português soa e como ele funciona.")),
+      h("h1", {}, "Guia"),
       input, found, home));
     keepQ = "";
     PT.put(home,
-
-      h("section", { class: "stack", style: "gap:12px" },
-        h("div", {}, h("h2", {}, "Laboratório de sons"), h("p", { class: "muted small" }, "A trilha de pronúncia e o guia de todos os sons, do Brasil e de Portugal.")),
-        PT.soundCard(),
-        h("div", { class: "grid2" },
-          h("button", { class: "tile", onclick: () => PT.go("sons", "intro") }, h("span", { class: "e" }, "🔤"), h("b", {}, "Guia dos sons"), h("span", { class: "small muted" }, "O AFI, as vogais, as nasais e as consoantes")),
-          h("button", { class: "tile", onclick: () => PT.go("sons", "brpt") }, h("span", { class: "e" }, "🌍"), h("b", {}, "Brasil × Portugal"), h("span", { class: "small muted" }, "As diferenças de pronúncia, lado a lado")))),
+      h("section", { class: "stack", style: "gap:8px" }, h("h2", {}, "Sons"),
+        h("div", { class: "lrows" },
+          PT.rowBtn({ e: "🔤", t: "Guia dos sons", sub: "O AFI, as vogais, as nasais e as consoantes", go: () => PT.go("sons", "intro") }),
+          PT.rowBtn({ e: "🌍", t: "Brasil × Portugal", sub: "As diferenças de pronúncia, lado a lado", go: () => PT.go("sons", "brpt") }))),
 
       h("section", { class: "stack", style: "gap:14px" },
         h("div", {},
@@ -111,7 +108,7 @@
           h("p", { class: "muted small" }, "Cada tema aparece quando você faz a lição da trilha principal que ensina aquilo, e ganha mais partes conforme você avança. Aqui a explicação é mais completa, com tabelas e mais exemplos."),
           h("span", { class: "bar", style: "margin-top:10px", role: "img", "aria-label": `${partsOpen} de ${partsAll} partes liberadas` }, h("i", { style: `width:${Math.round((partsOpen / partsAll) * 100)}%` }))),
         c.open === 0 ? h("div", { class: "lv-note" }, "Ainda não tem nada aqui. Faça a primeira lição da trilha e a gramática começa a aparecer.")
-          : h("button", { class: "btn block", onclick: () => PT.startGramQuiz() }, "Praticar um pouco de tudo · 10 perguntas"),
+          : null,
         PT.GRAM_GROUPS.map(([gid, title]) => {
           const ts = PT.GRAM.filter((T) => T.g === gid);
           return h("div", { class: "stack", style: "gap:8px" },
@@ -124,7 +121,7 @@
   };
 
   /* ---------- procurar ---------- */
-  let keepQ = ""; // a busca volta quando você sai de um resultado pelo link "← Sons e gramática"
+  let keepQ = ""; // a busca volta quando você sai de um resultado pelo link "← Guia"
   const clean = (s) => PT.plain(s).replace(/\[\[(.+?)\]\]/g, "$1");
   const fold = (s) => PT.stripAcc(String(s).toLowerCase());
   const wordsOf = (s) => String(s).toLowerCase().match(/[\p{L}\p{M}\p{N}]+/gu) || [];
@@ -272,7 +269,7 @@
     const locked = T.parts.filter((p) => !done(p.from));
     root.append(h("div", { class: "stack", style: "gap:18px" },
       h("div", {},
-        h("button", { class: "link small", style: "text-decoration:none", onclick: () => PT.go("estudo") }, "← Sons e gramática"),
+        PT.backLink("estudo", "Guia"),
         h("div", { class: "label", style: "margin-top:8px" }, `Gramática · ${group}`),
         h("div", { class: "row", style: "flex-wrap:nowrap;align-items:center" }, h("span", { style: "font-size:2.2rem;line-height:1", "aria-hidden": "true" }, T.e), h("h1", {}, T.t)),
         h("p", { class: "muted", style: "margin-top:6px" }, T.d),
@@ -289,7 +286,7 @@
         h("div", { style: "font-weight:700;color:var(--ink-2);margin-bottom:6px" }, "🔒 Este tema ainda vai crescer:"),
         locked.map((p) => { const L = lessonOf(p.from); return h("div", {}, `${p.h}${L ? ` · depois da lição “${L.t}”` : ""}`); })) : null,
       questions(T).length ? h("button", { class: "btn block", onclick: () => PT.startGramQuiz(T.id) }, "Praticar este tema") : null,
-      h("button", { class: "btn ghost block", onclick: () => PT.go("estudo") }, "Voltar para a gramática")));
+      h("button", { class: "btn ghost block", onclick: () => PT.go("estudo") }, "Voltar para o Guia")));
     markSeen(op.map((p) => keyOf(T, p)));
     const target = at ? root.querySelector(`[data-part="${Number(at)}"]`) : null;
     if (target) setTimeout(() => { if (target.isConnected) { target.classList.add("found"); target.scrollIntoView({ block: "start" }); } }, 0);

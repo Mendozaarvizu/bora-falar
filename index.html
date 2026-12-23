@@ -112,9 +112,8 @@ main { max-width: 760px; margin: 0 auto; padding-inline: 16px; padding-block: 18
 @media (max-width: 460px) { .grid2.wrap1 { grid-template-columns: 1fr; } }
 
 .nav { position: fixed; left: 0; right: 0; bottom: 0; z-index: 30; background: var(--surface); border-top: 1px solid var(--line); padding-bottom: env(safe-area-inset-bottom, 0px); }
-.nav-inner { max-width: 760px; margin: 0 auto; display: grid; grid-template-columns: repeat(6, 1fr); }
+.nav-inner { max-width: 760px; margin: 0 auto; display: grid; grid-template-columns: repeat(5, 1fr); }
 .nav button { background: none; border: 0; padding: 9px 2px 8px; display: flex; flex-direction: column; align-items: center; gap: 3px; font-size: .72rem; font-weight: 700; color: var(--ink-3); line-height: 1.15; text-align: center; }
-@media (max-width: 480px) { .nav button { font-size: .64rem; } }
 .nav svg { width: 24px; height: 24px; }
 .nav button[aria-current="page"] { color: var(--accent); }
 body.focus .nav, body.focus .top { display: none; }
@@ -164,16 +163,15 @@ body.focus main { padding-bottom: 32px; padding-top: calc(18px + env(safe-area-i
 @keyframes rise { from { transform: translateY(24px); opacity: 0; } }
 
 /* ---------- home ---------- */
-.hello { display: flex; flex-direction: column; gap: 4px; }
 .goal { display: grid; grid-template-columns: auto 1fr; gap: 18px; align-items: center; }
-.goal .big-ring { width: 96px; height: 96px; position: relative; }
+.goal .big-ring { width: 88px; height: 88px; position: relative; }
 .goal .big-ring svg { width: 100%; height: 100%; transform: rotate(-90deg); }
 .goal .big-ring circle { fill: none; stroke-width: 10; }
 .goal .big-ring .track { stroke: var(--surface-2); }
 .goal .big-ring .fill { stroke: var(--gold); stroke-linecap: round; transition: stroke-dashoffset .8s ease; }
 .goal .big-ring .mid { position: absolute; inset: 0; display: grid; place-items: center; text-align: center; font-family: var(--display); font-weight: 700; font-size: 1.15rem; line-height: 1; }
 .goal .big-ring .mid small { display: block; font-family: var(--body); font-size: .7rem; font-weight: 700; color: var(--ink-3); margin-top: 3px; }
-.week { display: flex; gap: 6px; margin-top: 10px; }
+.week { display: flex; gap: 6px; margin-top: 8px; }
 .week .d { display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: .7rem; font-weight: 700; color: var(--ink-3); }
 .week .dot { width: 26px; height: 26px; border-radius: 999px; background: var(--surface-2); display: grid; place-items: center; font-size: .8rem; }
 .week .dot.act { background: color-mix(in srgb, var(--gold) 45%, var(--surface-2)); }
@@ -185,16 +183,23 @@ body.focus main { padding-bottom: 32px; padding-top: calc(18px + env(safe-area-i
 .next-card .label { color: rgba(255,255,255,.8); }
 .next-card h2 { color: #fff; margin-top: 4px; }
 .next-card .btn { --b: #fff; --bd: rgba(0,0,0,.25); --t: #13221B; margin-top: 12px; }
-.plan { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
-.plan li { display: grid; grid-template-columns: 28px 1fr auto; gap: 10px; align-items: center; padding: 10px 0; border-top: 1px solid var(--line); }
-.plan li:first-child { border-top: 0; }
-.plan .tick { width: 24px; height: 24px; border-radius: 999px; border: 2px solid var(--line); display: grid; place-items: center; font-size: .8rem; color: transparent; }
-.plan li.done .tick { background: var(--good); border-color: var(--good); color: #fff; }
-.plan li.done .what { text-decoration: line-through; color: var(--ink-3); }
-.tile { text-align: left; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); padding: 14px; display: flex; flex-direction: column; gap: 6px; min-height: 104px; transition: transform .12s, border-color .12s; }
-.tile:hover { transform: translateY(-2px); border-color: var(--ink-3); }
-.tile .e { font-size: 1.6rem; }
-.tile b { font-size: 1rem; }
+.lrows { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); overflow: hidden; }
+.lrow { width: 100%; display: flex; align-items: center; gap: 14px; padding: 12px 14px 12px 16px; min-height: 62px; text-align: left; background: none; border: 0; border-top: 1px solid var(--line); }
+.lrow:first-child { border-top: 0; }
+.lrow:hover:not(:disabled) { background: var(--surface-2); }
+.lrow:focus-visible { outline-offset: -3px; }
+.lrow:disabled { cursor: default; }
+.lrow:disabled .e, .lrow:disabled .chev { opacity: .4; }
+.lrow:disabled b { color: var(--ink-3); }
+.lrow .e { font-size: 1.5rem; line-height: 1; width: 30px; text-align: center; flex: none; }
+.lrow .tx { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.lrow small { color: var(--ink-2); font-size: .85rem; line-height: 1.35; }
+.lrow .tick { flex: none; width: 24px; height: 24px; border-radius: 999px; background: var(--good); color: #fff; display: grid; place-items: center; font-size: .8rem; }
+.lrow.done b { color: var(--ink-2); }
+.sides { position: sticky; top: calc(env(safe-area-inset-top, 0px) + var(--top, 0px)); z-index: 10; display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px; background: var(--surface-2); border: 1px solid var(--line); border-radius: 14px; }
+.sides button { display: flex; align-items: baseline; justify-content: center; gap: 8px; min-height: 44px; padding: 10px; border: 0; border-radius: 10px; background: none; color: var(--ink-2); }
+.sides button span { font-size: .8rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.sides button[aria-pressed="true"] { background: var(--surface); color: var(--ink); box-shadow: 0 1px 3px rgba(0,0,0,.18); }
 .phrase { display: flex; gap: 12px; align-items: center; }
 .phrase q { font-family: var(--display); font-weight: 500; font-size: 1.1rem; quotes: "“" "”"; }
 
@@ -398,11 +403,6 @@ details[open] > summary .chev { transform: rotate(90deg); }
 /* ---------- laboratório de sons ---------- */
 .ipa { font-family: var(--ipa); letter-spacing: 0; }
 .sym-big { font-family: var(--ipa); font-size: 2.6rem; font-weight: 700; line-height: 1.1; min-width: 2.2em; text-align: center; flex: none; }
-.bonus { width: 100%; text-align: left; border: 0; border-radius: var(--r); padding: 16px 18px; background: var(--deep); color: #E7EEE9; display: grid; grid-template-columns: auto 1fr; gap: 16px; align-items: center; transition: transform .12s; }
-.bonus:hover { transform: translateY(-2px); }
-.bonus .ipa-mark { font-family: var(--ipa); font-size: 1.7rem; font-weight: 700; color: var(--gold); }
-.bonus .label { color: var(--gold); }
-.bonus small { color: rgba(231,238,233,.78); font-size: .85rem; line-height: 1.35; }
 .tabs { flex-wrap: nowrap; overflow-x: auto; padding-bottom: 4px; scrollbar-width: none; margin-inline: -16px; padding-inline: 16px; }
 .tabs::-webkit-scrollbar { display: none; }
 .tabs button { white-space: nowrap; flex: none; }
@@ -547,12 +547,11 @@ details.unit:not([open]) { gap: 0; }
 
 <nav class="nav" aria-label="Seções">
   <div class="nav-inner">
-    <button data-tab="inicio"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg>Início</button>
+    <button data-tab="inicio"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg>Hoje</button>
     <button data-tab="trilha"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="19" r="2"/><circle cx="18" cy="5" r="2"/><path d="M8 19h7a3.5 3.5 0 0 0 0-7H9a3.5 3.5 0 0 1 0-7h7"/></svg>Trilha</button>
-    <button data-tab="cartoes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="14" height="15" rx="2"/><path d="M7 3h12a2 2 0 0 1 2 2v12"/></svg>Cartões</button>
-    <button data-tab="ouvir"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 18v-6a9 9 0 0 1 18 0v6"/><path d="M21 19a2 2 0 0 1-2 2h-1v-6h3zM3 19a2 2 0 0 0 2 2h1v-6H3z"/></svg>Ouvir</button>
-    <button data-tab="estudo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5a2 2 0 0 1 2-2h13v15H6a2 2 0 0 0-2 2z"/><path d="M4 20a2 2 0 0 0 2 2h13v-4"/><path d="M9 8h6M9 12h4"/></svg>Sons e gramática</button>
+    <button data-tab="praticar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7v10M17 7v10M4 9.5v5M20 9.5v5M7 12h10"/></svg>Praticar</button>
     <button data-tab="conversa"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg>Conversa</button>
+    <button data-tab="estudo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5a2 2 0 0 1 2-2h13v15H6a2 2 0 0 0-2 2z"/><path d="M4 20a2 2 0 0 0 2 2h13v-4"/><path d="M9 8h6M9 12h4"/></svg>Guia</button>
   </div>
 </nav>
 

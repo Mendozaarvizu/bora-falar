@@ -1,4 +1,4 @@
-/* Ouvir: história curta com perguntas de compreensão.
+/* Praticar: história curta com perguntas de compreensão.
    A IA escreve um diálogo novo no seu nível; sem IA, o app usa as histórias prontas daqui. */
 (function () {
   const PT = window.PT;
@@ -111,7 +111,7 @@ Responda só com JSON neste formato:
         h("div", { style: "font-size:3rem", "aria-hidden": "true" }, "📻"),
         h("h1", {}, "Preparando uma história…"),
         h("p", { class: "muted", style: "max-width:34ch" }, "Um texto novo, no seu nível, para ouvir sem ler."),
-        h("button", { class: "btn ghost", onclick: () => PT.go("ouvir") }, "Cancelar")));
+        h("button", { class: "btn ghost", onclick: () => PT.go(PT.from("praticar")) }, "Cancelar")));
     });
     PT.cleanup = () => { gone = true; if (ctl) ctl.abort(); };
     // se a IA demorar ou não estiver disponível, entra uma história pronta
@@ -132,7 +132,7 @@ Responda só com JSON neste formato:
       h("button", { class: "speak", type: "button", "aria-label": "Ouvir devagar", html: ICON.slow, onclick: () => play(true) }));
 
     PT.runSession({
-      title: `História curta · ${S.nivel}`, back: "ouvir", again: false, doneTitle: "História entendida!",
+      title: `História curta · ${S.nivel}`, back: PT.from("praticar"), again: false, doneTitle: "História entendida!",
       make: () => items,
       render(it, body, done, st) {
         if (it.type === "listen") {
@@ -184,8 +184,4 @@ Responda só com JSON neste formato:
     const base = PT.cleanup;
     PT.cleanup = () => { alive = false; PT.hush(); if (base) base(); };
   }
-
-  PT.storyTile = () => h("button", { class: "tile", style: "grid-column:1/-1;min-height:0", onclick: PT.startStory, disabled: !PT.tts.ok },
-    h("span", { class: "e" }, "📻"), h("b", {}, "História curta"),
-    h("span", { class: "small muted" }, "Um diálogo novo no seu nível, para ouvir sem ler e responder a três perguntas."));
 })();

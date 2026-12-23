@@ -47,7 +47,7 @@
   PT.startSayPairs = function () {
     let res = [];
     PT.runSession({
-      title: "Fale a diferença", back: "ouvir", doneTitle: "Treino completo!",
+      title: "Fale a diferença", back: PT.from("praticar"), doneTitle: "Treino completo!",
       // as duas palavras de um par vêm seguidas, em qualquer ordem
       make: () => { res = []; return choose(4).flatMap(({ g, p }) => shuffle([0, 1]).map((i) => ({ g, p, i }))); },
       render(it, body, done, st) {

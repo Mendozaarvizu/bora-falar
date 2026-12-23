@@ -1,8 +1,8 @@
-/* Bônus: Laboratório de sons (fonética com o AFI) */
+/* Guia dos sons (fonética com o AFI), dentro da aba Guia */
 (function () {
   const PT = window.PT;
   const { h, md, esc, ICON, shuffle, pick } = PT;
-  let lastTab = "trilha";
+  let lastTab = "intro";
 
   /* ---------- peças pequenas ---------- */
   const hasPT = () => !!(PT.tts.ok && PT.tts.voicePT);
@@ -16,16 +16,6 @@
   }
   const say = (w, pt) => ipaWord(w, null, pt);
   const note = (flag, text) => h("div", { class: "pt-note", html: `${flag} ${md(text)}` });
-
-  PT.bonusCard = () => {
-    const g = PT.gramCount ? PT.gramCount() : null;
-    return h("button", { class: "bonus", type: "button", onclick: () => PT.go("estudo") },
-      h("span", { class: "ipa-mark", "aria-hidden": "true" }, "[ˈsõj̃s]"),
-      h("span", { class: "stack", style: "gap:2px" },
-        h("span", { class: "label" }, g ? `Gramática · ${g.open}/${g.total} temas` : "Para ir mais fundo"),
-        h("b", { style: "font-size:1.05rem" }, "Sons e gramática"),
-        h("small", {}, "A trilha de pronúncia, o guia dos sons do Brasil e de Portugal, e a gramática das lições que você já fez, com tabelas e mais exemplos.")));
-  };
 
   /* ---------- desenhos ---------- */
   function vowelChart() {
@@ -67,9 +57,8 @@
   }
 
   /* ---------- abas ---------- */
-  const TABS = [["trilha", "Trilha de sons"], ["intro", "O que é o AFI"], ["vogais", "Vogais"], ["nasais", "Nasais"], ["consoantes", "Consoantes"], ["brpt", "Brasil × Portugal"], ["desafio", "Desafio"]];
+  const TABS = [["intro", "O que é o AFI"], ["vogais", "Vogais"], ["nasais", "Nasais"], ["consoantes", "Consoantes"], ["brpt", "Brasil × Portugal"], ["desafio", "Desafio"]];
   const PANES = {};
-  PANES.trilha = () => PT.soundPath();
 
   PANES.intro = () => h("div", { class: "stack" },
     h("section", { class: "panel explain" },
@@ -229,9 +218,8 @@
     tabBtns = TABS.map(([id, label]) => h("button", { type: "button", "data-t": id, onclick: () => show(id) }, label));
     root.append(h("div", { class: "stack" },
       h("div", {},
-        h("button", { class: "link small", style: "text-decoration:none", onclick: () => PT.go("estudo") }, "← Sons e gramática"),
-        h("div", { class: "label", style: "margin-top:8px" }, "Sons · Fonética"),
-        h("h1", {}, "Laboratório de sons")),
+        PT.backLink("estudo", "Guia"),
+        h("h1", {}, "Guia dos sons")),
       h("div", { class: "tabs seg", role: "tablist" }, tabBtns),
       paneEl));
     show(PANES[arg] ? arg : lastTab, sym);

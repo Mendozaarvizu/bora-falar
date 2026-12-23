@@ -118,16 +118,8 @@
   let micOff = false;
   const micOk = () => Rec.can() && !micOff;
 
-  /* ---------- trilha ---------- */
-  PT.soundCard = function () {
-    const ls = lessons(), done = ls.filter(isDone).length;
-    return h("button", { class: "bonus", type: "button", onclick: () => PT.go("sons", "trilha") },
-      h("span", { class: "ipa-mark", "aria-hidden": "true" }, "[ɐ̃w̃]"),
-      h("span", { class: "stack", style: "gap:2px" },
-        h("span", { class: "label" }, `Trilha de sons · ${done}/${ls.length}`),
-        h("b", { style: "font-size:1.05rem" }, "Pronúncia passo a passo"),
-        h("small", {}, "Aprenda cada som do português, treine o ouvido e grave a sua voz para comparar.")));
-  };
+  /* ---------- trilha (o lado "Sons" da aba Trilha) ---------- */
+  PT.soundLessons = lessons;
 
   PT.soundPath = function () {
     const ls = lessons(), done = ls.filter(isDone).length, next = ls.find((l) => !isDone(l)) || {};
@@ -460,7 +452,7 @@
     };
 
     PT.runSession({
-      title: `Trilha de sons · ${L.t}`, back: "sons", backArg: "trilha", again: false,
+      title: `Trilha de sons · ${L.t}`, back: "trilha", backArg: "sons", again: false,
       make: () => build(L),
       render: (it, body, done, st, items) => RENDER[it.type](it, body, done, st, items),
       // roda uma vez, antes da tela final: guarda a lição e dá o bônus

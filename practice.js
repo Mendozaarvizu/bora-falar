@@ -145,7 +145,7 @@
   const ROUND = 20;
   PT.startReview = function () {
     runSession({
-      title: "Revisão de cartões", back: "cartoes", doneTitle: "Rodada feita!", again: false,
+      title: "Revisão de cartões", back: PT.from("cartoes"), doneTitle: "Rodada feita!", again: false,
       make: () => PT.srs.queue().slice(0, ROUND),
       summary: (st) => {
         const left = PT.srs.queue().length;
@@ -240,7 +240,7 @@
     for (const k of keys) (groups[m[k].group] = groups[m[k].group] || []).push(k);
     const mastered = keys.filter((k) => PT.srs.strength(k) === 3).length;
     root.append(h("div", { class: "stack" },
-      h("div", {}, h("h1", {}, "Cartões"), h("p", { class: "muted" }, "Revisão espaçada: cada palavra volta na hora certa, antes de você esquecer.")),
+      h("div", { class: "stack", style: "gap:4px" }, PT.backLink("praticar", "Praticar"), h("h1", {}, "Cartões"), h("p", { class: "muted" }, "Revisão espaçada: cada palavra volta na hora certa, antes de você esquecer.")),
       c.total ? h("section", { class: "panel stack" },
         h("div", { class: "stat-row" },
           h("div", { class: "stat" }, h("b", {}, c.due), h("span", {}, "para revisar")),
@@ -251,7 +251,7 @@
         h("p", { class: "small muted" }, "Atalhos: espaço mostra a resposta, 1–4 escolhe a nota e 5 é “Já sei”, para palavras que você já conhece."))
         : h("section", { class: "panel stack" },
           h("p", {}, "Você ainda não tem cartões. Cada lição completa adiciona as palavras dela aqui."),
-          h("button", { class: "btn", onclick: () => PT.go("trilha") }, "Ir para a trilha")),
+          h("button", { class: "btn", onclick: () => PT.go("trilha", "licoes") }, "Ir para a trilha")),
       // As palavras de cada lição ficam escondidas até você abrir o grupo, para não entregar as respostas.
       keys.length ? h("div", { class: "stack", style: "gap:8px" }, Object.entries(groups).map(([g, ks]) => h("details", { class: "wgroup" },
         h("summary", {},
@@ -322,9 +322,9 @@
   };
   PT.startPairs = function () {
     runSession({
-      title: "Pares mínimos", back: "ouvir",
+      title: "Pares mínimos", back: PT.from("praticar"),
       make: () => shuffle(pairPool()).slice(0, 10).map((p) => ({ p, target: Math.random() < 0.5 ? 0 : 1 })),
-      summary: (st, items) => h("p", { class: "muted" }, `${st.ok} de ${items.length} certos.` + (st.ok < items.length ? " Os pares que você errou foram para “Meus erros”, na tela inicial." : "")),
+      summary: (st, items) => h("p", { class: "muted" }, `${st.ok} de ${items.length} certos.` + (st.ok < items.length ? " Os pares que você errou foram para “Meus erros”, na aba Praticar." : "")),
       render(it, body, done, st) {
         PT.pairAsk(it, body, st, (ok, lines) => {
           if (ok) PT.S.stats.listenOk++; else PT.mistakes.add(PT.pairKey(it.p[0], it.p[1]));
@@ -337,7 +337,7 @@
 
   PT.startDictation = function () {
     runSession({
-      title: "Ditado", back: "ouvir",
+      title: "Ditado", back: PT.from("praticar"),
       make: () => shuffle(sentencePool()).slice(0, 8),
       render(text, body, done, st) {
         const input = h("input", { class: "type-in", id: "dict-in", type: "text", autocomplete: "off", autocapitalize: "off", spellcheck: "false", placeholder: "Escreva a frase…" });
@@ -372,7 +372,7 @@
 
   PT.startRepeat = function () {
     runSession({
-      title: "Repita comigo", back: "ouvir", doneTitle: "Boa conversa com o espelho!",
+      title: "Repita comigo", back: PT.from("praticar"), doneTitle: "Boa conversa com o espelho!",
       make: () => phrasePool(8),
       summary: (st, items) => h("p", { class: "muted" }, `${items.length} frases praticadas em voz alta.`),
       render([text, ctx], body, done, st) {
@@ -400,23 +400,33 @@
     });
   };
 
-  PT.views.ouvir = function (root) {
-    const tts = PT.tts;
+  /* ---------- a aba Praticar ---------- */
+  PT.views.praticar = function (root) {
+    const tts = PT.tts, c = PT.srs.counts(), n = c.due + c.fresh, off = !tts.ok, listen = PT.canListen();
+    const wrong = PT.mistakes.pending().length, weak = PT.points.pending().length, gram = PT.gramCount().open;
     const warn = !tts.ok ? "Este navegador não tem voz. Tente abrir no Chrome, Safari ou Edge."
       : !tts.voice ? "Não encontrei uma voz em português neste aparelho. O áudio pode sair com sotaque estranho. Instale a voz 'Português (Brasil)' nas configurações do sistema."
         : null;
-    root.append(h("div", { class: "stack" },
-      h("div", {}, h("h1", {}, "Ouvir"), h("p", { class: "muted" }, "Treine o ouvido e a boca com a pronúncia do Brasil.")),
+    const group = (title, rows) => h("section", { class: "stack", style: "gap:8px" }, h("h2", {}, title), h("div", { class: "lrows" }, rows.map(PT.rowBtn)));
+    root.append(h("div", { class: "stack", style: "gap:24px" },
+      h("h1", {}, "Praticar"),
+      group("Lembrar", [
+        { e: "🃏", t: "Cartões", sub: n ? `${n} para hoje` : c.total ? "Tudo em dia" : "As palavras das suas lições", go: () => PT.go("cartoes") },
+        { e: "🎯", t: "Meus erros", sub: wrong ? `${wrong} para praticar` : "Nenhum erro na lista agora", go: PT.startMistakes, off: !wrong },
+        { e: "🧑‍🏫", t: "Seu tutor", sub: weak ? (weak === 1 ? "1 ponto fraco para treinar" : `${weak} pontos fracos para treinar`) : "Um treino feito para você", go: () => PT.go("tutor") },
+        { e: "📘", t: "Gramática", sub: gram ? "10 perguntas, um pouco de tudo" : "Faça a primeira lição para começar", go: () => PT.startGramQuiz(), off: !gram }
+      ]),
       warn ? h("div", { class: "notice" }, warn) : null,
-      h("div", { class: "grid2" },
-        PT.storyTile ? PT.storyTile() : null,
-        h("button", { class: "tile", onclick: PT.startPairs, disabled: !tts.ok }, h("span", { class: "e" }, "👂"), h("b", {}, "Pares mínimos"), h("span", { class: "small muted" }, "avó ou avô? pão ou pau?")),
-        h("button", { class: "tile", onclick: PT.startDictation, disabled: !tts.ok }, h("span", { class: "e" }, "✍️"), h("b", {}, "Ditado"), h("span", { class: "small muted" }, "Ouça frases e escreva")),
-        h("button", { class: "tile", onclick: PT.startRepeat, disabled: !tts.ok }, h("span", { class: "e" }, "🗣️"), h("b", {}, "Repita comigo"), h("span", { class: "small muted" }, "Frases do dia a dia em voz alta")),
-        h("button", { class: "tile", onclick: PT.startSayPairs, disabled: !PT.canListen() }, h("span", { class: "e" }, "🎯"), h("b", {}, "Fale a diferença"), h("span", { class: "small muted" }, PT.canListen() ? "Diga carro. O app ouviu carro ou caro?" : "Precisa do Chrome e do microfone"))),
-      h("p", { class: "small muted" }, "Todo áudio tem um botão de tartaruga para ouvir devagar."),
-      h("p", { class: "small muted" }, PT.canListen() ? "No “Repita comigo”, toque em Falar e o app mostra as palavras que entendeu." : "Neste aparelho o app não consegue ouvir a sua fala. No “Repita comigo”, você fala em voz alta e dá a sua própria nota."),
-      h("p", { class: "small muted" }, "Procurando o Laboratório de sons? Ele agora fica na aba ", h("button", { class: "link", onclick: () => PT.go("estudo") }, "Sons e gramática"), ".")
+      group("Ouvir", [
+        { e: "📻", t: "História curta", sub: "Ouça sem ler e responda", go: PT.startStory, off },
+        { e: "✍️", t: "Ditado", sub: "Ouça frases e escreva", go: PT.startDictation, off },
+        { e: "👂", t: "Pares mínimos", sub: "avó ou avô? pão ou pau?", go: PT.startPairs, off }
+      ]),
+      group("Falar", [
+        { e: "🗣️", t: "Repita comigo", sub: listen ? "Fale e veja o que o app entendeu" : "Fale em voz alta e dê a sua nota", go: PT.startRepeat, off },
+        { e: "↔️", t: "Fale a diferença", sub: listen ? "Diga carro. O app ouviu carro ou caro?" : "Precisa do Chrome e do microfone", go: PT.startSayPairs, off: !listen }
+      ]),
+      h("p", { class: "small muted" }, "Todo áudio tem um botão de tartaruga para ouvir devagar.")
     ));
   };
 })();

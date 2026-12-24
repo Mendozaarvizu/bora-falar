@@ -1,5 +1,5 @@
 /* Caramelo (o vira-lata que viaja com você) e as paisagens das paradas. Tudo é desenhado aqui em SVG.
-   PT.caramelo(humor) → SVG do cachorro. Humores: "oi", "feliz", "oculos", "triste", "sono".
+   PT.caramelo(humor) → SVG do cachorro. Humores: "oi", "feliz", "oculos", "curioso", "triste", "sono".
    PT.placeOf(unidade, i) → { id, name, short }. PT.scene(id, "hero" | "pic") → SVG da paisagem. */
 (function () {
   const PT = window.PT;
@@ -12,18 +12,21 @@
     sono: '<path class="ln" d="M36 32q5 4 10 0m12 0q5 4 10 0"/><path class="ln br" d="M36 24h8m16 0h8"/>',
     oculos: '<path d="M31 25h42l-2 9q-1 5-7 5h-2q-6 0-7-6h-6q-1 6-7 6h-2q-6 0-7-5z" fill="#20262B"/><path d="M36 29l5-1m17 1l5-1" stroke="#fff" stroke-width="2" stroke-linecap="round"/>'
   };
+  EYES.curioso = EYES.oi;
   const MOUTH = {
     oi: '<path d="M46 50q6 16 12 0z" fill="#F0627A"/><path class="ln" d="M52 43v5m0 0q-6 6-11 1m11-1q6 6 11 1"/>',
     triste: '<path class="ln" d="M52 43v5m-7 5q7-7 14 0"/>',
-    sono: '<path class="ln" d="M52 43v5m-5 2q5 3 10 0"/>'
+    sono: '<path class="ln" d="M52 43v5m-5 2q5 3 10 0"/>',
+    curioso: '<path class="ln" d="M52 43v5m-6 1q6 5 12 0"/>'
   };
+  const headOf = (mood) => `<g class="head"><ellipse cx="52" cy="36" rx="28" ry="25" fill="#DB9A4E"/><path class="ear" d="M28 18C10 18 6 44 16 54c10-4 12-18 18-30z" fill="#9E5D26"/><path class="ear r" d="M76 18c18 0 22 26 12 36-10-4-12-18-18-30z" fill="#9E5D26"/>
+<ellipse cx="52" cy="46" rx="16" ry="12" fill="#F6D49E"/>${MOUTH[mood] || MOUTH.oi}<ellipse cx="52" cy="40" rx="6" ry="4.200" fill="#2A1A10"/><g fill="#2A1A10">${EYES[mood] || EYES.oi}</g></g>`;
   PT.caramelo = (mood = "oi") => `<svg class="dog dog-${mood}" viewBox="0 0 108 114" aria-hidden="true">
 <g class="tail"><path d="M74 90C96 86 100 66 91 56" fill="none" stroke="#C5803A" stroke-width="10" stroke-linecap="round"/></g>
 <path d="M27 108C22 72 36 56 52 56s31 16 26 52z" fill="#DB9A4E"/><ellipse cx="52" cy="82" rx="13" ry="18" fill="#F6D49E"/>
 <rect x="33" y="84" width="13" height="25" rx="6.500" fill="#E3A65C"/><rect x="58" y="84" width="13" height="25" rx="6.500" fill="#E3A65C"/><ellipse cx="39.500" cy="107" rx="8" ry="4.500" fill="#F6D49E"/><ellipse cx="64.500" cy="107" rx="8" ry="4.500" fill="#F6D49E"/>
 <path d="M36 60q16 9 32 0" fill="none" stroke="#D4451B" stroke-width="6" stroke-linecap="round"/><circle cx="52" cy="69" r="4.500" fill="#FFC72E"/>
-<g class="head"><ellipse cx="52" cy="36" rx="28" ry="25" fill="#DB9A4E"/><path class="ear" d="M28 18C10 18 6 44 16 54c10-4 12-18 18-30z" fill="#9E5D26"/><path class="ear r" d="M76 18c18 0 22 26 12 36-10-4-12-18-18-30z" fill="#9E5D26"/>
-<ellipse cx="52" cy="46" rx="16" ry="12" fill="#F6D49E"/>${MOUTH[mood] || MOUTH.oi}<ellipse cx="52" cy="40" rx="6" ry="4.200" fill="#2A1A10"/><g fill="#2A1A10">${EYES[mood] || EYES.oi}</g></g>
+${headOf(mood)}
 ${mood === "sono" ? '<text class="zz" x="84" y="22" font-size="17">z</text><text class="zz b" x="95" y="10" font-size="12">z</text>' : ""}</svg>`;
 
   /* ---------- as paisagens ---------- */
@@ -96,4 +99,70 @@ ${mood === "sono" ? '<text class="zz" x="84" y="22" font-size="17">z</text><text
     };
     return h("div", { class: "dog-talk" }, dog, say);
   };
+
+  /* ---------- nas lições e nos treinos ---------- */
+  const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const replay = (el, cls) => { el.classList.remove("yes", "no"); void el.offsetWidth; el.classList.add(cls); };
+  // Só a cabeça: na barra de progresso e espiando por cima da barra de resposta.
+  const face = (mood) => `<svg class="dog dog-${mood}" viewBox="4 6 96 58" aria-hidden="true">${headOf(mood)}</svg>`;
+
+  // A barra de progresso: o calçadão, com o Caramelo andando até o fim. set(0 a 1) e react(acertou).
+  PT.walkBar = function () {
+    const { h } = PT;
+    const fill = h("i"), dog = h("span", { class: "walk-dog", html: face("oi") });
+    const el = h("div", { class: "walk", "aria-hidden": "true" }, h("div", { class: "walk-road" }, fill), dog);
+    let back = 0;
+    return {
+      el,
+      set(f) { el.style.setProperty("--f", Math.max(0, Math.min(1, f))); },
+      react(ok) {
+        clearTimeout(back);
+        dog.innerHTML = face(ok ? "feliz" : "curioso");
+        replay(dog, ok ? "yes" : "no");
+        back = setTimeout(() => (dog.innerHTML = face("oi")), 1500);
+      }
+    };
+  };
+
+  // O Caramelo espiando por cima da barra de resposta. run: quantos acertos seguidos.
+  PT.peek = (ok, run = 0) => PT.h("span", { class: "peek", "aria-hidden": "true", html: `<span class="peek-in">${face(ok ? (run >= 5 ? "oculos" : "feliz") : "curioso")}</span><i></i><i></i>` });
+
+  /* O alto da tela final: uma paisagem, o Caramelo e o que ele diz. score: de 0 a 1. */
+  const pickOne = (a) => a[Math.floor(Math.random() * a.length)];
+  const END = {
+    top: ["Sem nenhum erro! Que orgulho!", "Perfeito! Você arrasou!"],
+    good: ["Mandou bem! Ganhei até um petisco!", "Boa! Adorei estudar com você!", "Isso aí! Bora pra próxima?"],
+    ok: ["Valeu o esforço! Amanhã sai melhor.", "Errar faz parte. Bora de novo?"]
+  };
+  PT.endHero = function (score, o = {}) {
+    const { h } = PT;
+    const u = o.unit || PT.nextLesson().unit, i = o.i != null ? o.i : PT.UNITS.findIndex((x) => x.id === u.id), place = PT.placeOf(u, Math.max(0, i));
+    const kind = score >= 1 ? "top" : score >= 0.6 ? "good" : "ok";
+    return h("section", { class: "hero end-hero" },
+      h("div", { class: "hero-pic", html: PT.scene(place.id, "hero") }),
+      h("div", { class: "hero-in" }, PT.dogTalk(kind === "top" ? "oculos" : kind === "good" ? "feliz" : "curioso", o.say || pickOne(END[kind])), PT.pin(place.name)));
+  };
+  // Um número que sobe até o valor final.
+  PT.countUp = function (n, before = "", after = "") {
+    const el = PT.h("span", { class: "num" }, `${before}${n}${after}`);
+    if (calm() || n < 2) return el;
+    const t0 = performance.now(), ms = 900;
+    const step = (t) => {
+      const k = Math.min(1, Math.max(0, (t - t0 - 350) / ms));
+      el.textContent = `${before}${Math.round(n * (1 - Math.pow(1 - k, 3)))}${after}`;
+      if (k < 1 && el.isConnected) requestAnimationFrame(step); else el.textContent = `${before}${n}${after}`;
+    };
+    setTimeout(() => { if (el.isConnected) requestAnimationFrame(step); }, 0);
+    return el;
+  };
+  // Quanto a sessão ajudou na meta de hoje: a barra sai de onde estava e chega onde está.
+  PT.goalStrip = function (gained) {
+    const { h } = PT, xp = PT.today().xp, goal = PT.S.settings.goal, pc = (x) => `${Math.max(0, Math.min(100, (x / goal) * 100))}%`;
+    const met = xp >= goal, fill = h("i", { style: `width:${pc(met && xp - gained >= goal ? goal : xp - gained)}` });
+    setTimeout(() => (fill.style.width = pc(xp)), 500);
+    return h("div", { class: "panel goal-strip" },
+      h("div", { class: "row", style: "flex-wrap:nowrap" }, h("b", { style: "flex:1;text-align:left" }, met ? "Meta de hoje batida! 🎉" : "Meta de hoje"), h("span", { class: "num" }, `${xp} de ${goal} XP`)),
+      h("div", { class: "bar" }, fill));
+  };
+  PT.starsBig = (n) => PT.h("div", { class: "stars-big", role: "img", "aria-label": `${n} de 3 estrelas` }, [1, 2, 3].map((k) => PT.h("span", { class: k <= n ? "on" : "", style: `--d:${k}`, html: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1.800l3.100 6.500 7.100.900-5.200 4.900 1.300 7.100L12 17.700l-6.300 3.500L7 14.100 1.800 9.200l7.100-.900z"/></svg>' })));
 })();

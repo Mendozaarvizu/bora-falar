@@ -79,11 +79,12 @@
     PT.focus((root) => {
       const items = o.make();
       const st = { i: 0, ok: 0, xp: 0, onEnter: null, onNum: null, onSpace: null };
-      const bar = h("div", { class: "bar good" }, h("i"));
+      const walk = PT.walkBar();
+      st.walk = walk; st.run = 0;
       const counter = h("span", { class: "combo num", style: "color:var(--ink-3)" });
       const body = h("div", { class: "stack" });
       root.append(h("div", { class: "stack" },
-        h("div", { class: "lesson-top" }, h("button", { class: "icon-btn", "aria-label": "Sair", html: ICON.close, onclick: () => PT.go(o.back, o.backArg) }), bar, counter),
+        h("div", { class: "lesson-top" }, h("button", { class: "icon-btn", "aria-label": "Sair", html: ICON.close, onclick: () => PT.go(o.back, o.backArg) }), walk.el, counter),
         h("div", { class: "label" }, o.title), body));
       const onKey = (e) => {
         if (PT.keysOff(e)) return;
@@ -97,20 +98,21 @@
       const next = () => {
         st.onEnter = st.onNum = st.onSpace = null;
         if (st.i >= items.length) return end();
-        bar.firstChild.style.width = `${(st.i / items.length) * 100}%`;
+        walk.set(st.i / items.length);
         counter.textContent = `${st.i + 1}/${items.length}`;
         PT.put(body);
         o.render(items[st.i], body, (r) => { if (r.ok) st.ok++; st.xp += r.xp || 0; st.i++; next(); }, st, items);
       };
       const end = () => {
         if (o.finish) o.finish(st, items);
-        bar.firstChild.style.width = "100%";
+        walk.set(1);
         counter.textContent = "";
         if (st.xp) PT.confetti(80);
         PT.put(body, h("div", { class: "results" },
-          PT.wave(),
+          PT.endHero(st.ok / items.length, { unit: o.unit, i: o.unitIndex }),
           h("h1", {}, o.doneTitle || "Treino completo!"),
-          h("div", { class: "xp-big num" }, `+${st.xp} XP`),
+          h("div", { class: "xp-big" }, PT.countUp(st.xp, "+", " XP")),
+          PT.goalStrip(st.xp),
           o.summary ? o.summary(st, items) : h("p", { class: "muted" }, `${st.ok} de ${items.length} certos.`),
           h("div", { class: "stack", style: "width:100%;gap:10px" },
             o.again === false ? null : h("button", { class: "btn block", onclick: () => runSession(o) }, "Mais uma rodada"),
@@ -126,8 +128,9 @@
   function feedbackBar(ok, lines, onNext, st) {
     const cont = h("button", { class: "btn block " + (ok ? "good" : "bad"), onclick: onNext }, "Continuar");
     st.onEnter = onNext;
+    if (st.walk) { st.walk.react(ok); st.run = ok ? st.run + 1 : 0; }
     setTimeout(() => cont.focus({ preventScroll: true }), 10);
-    return h("div", { class: "feedback " + (ok ? "ok" : "no") },
+    return h("div", { class: "feedback " + (ok ? "ok" : "no") }, PT.peek(ok, st.run),
       h("div", { class: "verdict" }, ok ? pick(PT.PRAISE) : pick(PT.OOPS)), lines, cont);
   }
 
@@ -179,6 +182,7 @@
         const reveal = h("button", { class: "btn block" }, "Mostrar resposta");
         const foot = h("div", { class: "feedback" }, reveal);
         const back = () => {
+          card.classList.add("turn");
           PT.put(card, 
             h("div", { class: "big-emoji" }, v.e),
             h("div", { class: "row", style: "justify-content:center" }, h("div", { class: "word-hero" }, v.w), PT.speakBtn(v.w)),
@@ -194,6 +198,7 @@
             if (wasNew) PT.today().nw = (PT.today().nw || 0) + 1;
             PT.S.stats.reviews++;
             PT.gain(2, { r: 1 });
+            if (st.walk) st.walk.react(g > 1);
             if (g === 1) items.splice(Math.min(items.length, st.i + 4), 0, id);
             done({ ok: g > 1, xp: 2 });
           };

@@ -458,6 +458,7 @@
     if (p.type === "level") {
       PT.confetti(200);
       const close = PT.modal(h("div", { class: "stack", style: "align-items:center;text-align:center" },
+        h("div", { class: "level-dog", html: PT.caramelo("oculos") }),
         h("div", { class: "label" }, "Subiu de nível!"),
         h("div", { class: "level-hero", style: "flex-direction:column" },
           h("div", { class: "lv", style: "width:110px;height:110px;font-size:3rem;border-radius:30px" }, p.lv),
@@ -480,11 +481,11 @@
     const c = $("#confetti"), ctx = c.getContext("2d"), dpr = window.devicePixelRatio || 1;
     c.width = innerWidth * dpr; c.height = innerHeight * dpr;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    const cols = ["#D9481C", "#F2B01E", "#0B7A57", "#2F5BD3", "#9B3FB5", "#FFFFFF"];
+    const cols = ["#D4451B", "#FFC72E", "#0B7A57", "#1C9FB4", "#EE7FA3", "#FFFFFF", "#DB9A4E"];
     for (let i = 0; i < n; i++) parts.push({
       x: innerWidth / 2 + (Math.random() - 0.5) * 160, y: innerHeight * 0.4,
       vx: (Math.random() - 0.5) * 14, vy: -Math.random() * 13 - 5, w: Math.random() * 7 + 5, hh: Math.random() * 5 + 3,
-      c: pick(cols), a: Math.random() * 6, va: (Math.random() - 0.5) * 0.4
+      c: pick(cols), paw: Math.random() < 0.22, a: Math.random() * 6, va: (Math.random() - 0.5) * 0.4
     });
     if (raf) return;
     const step = () => {
@@ -492,7 +493,10 @@
       parts = parts.filter((p) => p.y < innerHeight + 20);
       for (const p of parts) {
         p.vy += 0.32; p.vx *= 0.99; p.x += p.vx; p.y += p.vy; p.a += p.va;
-        ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.a); ctx.fillStyle = p.c; ctx.fillRect(-p.w / 2, -p.hh / 2, p.w, p.hh); ctx.restore();
+        ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.a); ctx.fillStyle = p.c;
+        if (p.paw) for (const [x, y, r] of [[0, 3, 5], [-6, -2, 2.5], [-2.2, -5.5, 2.5], [2.2, -5.5, 2.5], [6, -2, 2.5]]) { ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill(); }
+        else ctx.fillRect(-p.w / 2, -p.hh / 2, p.w, p.hh);
+        ctx.restore();
       }
       if (parts.length) raf = requestAnimationFrame(step);
       else { raf = 0; ctx.clearRect(0, 0, innerWidth, innerHeight); }

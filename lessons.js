@@ -563,6 +563,8 @@
 
   /* ---------- lição ---------- */
   // o.explain: mostra a explicação e as palavras de novo, mesmo numa lição já feita.
+  // a posição da unidade no seu caminho, para saber em que lugar do Brasil ela fica
+  const unitIndex = (u) => (u.track ? u.track.units : (PT.LEVELS.find((L) => L.units.some((x) => x.id === u.id)) || { units: [] }).units).findIndex((x) => x.id === u.id);
   PT.startLesson = function (id, o) {
     const L = PT.allLessons().find((l) => l.id === id);
     if (L) PT.focus((root) => runLesson(root, L, o || {}));
@@ -571,10 +573,11 @@
   function runLesson(root, L, o) {
     const S = PT.S, prev = S.lessons[L.id] || {}, practice = !!prev.done;
     const st = { queue: buildExercises(L, practice), idx: 0, total: 0, first: 0, errors: 0, combo: 0, best: 0, xp: 0, retried: new Set() };
-    const bar = h("div", { class: "bar" }, h("i"));
+    const walk = PT.walkBar();
+    const place = PT.placeOf(L.unit, unitIndex(L.unit));
     const combo = h("div", { class: "combo", "aria-live": "polite" });
     const closeBtn = h("button", { class: "icon-btn", "aria-label": "Sair da lição", html: ICON.close });
-    const top = h("div", { class: "lesson-top" }, closeBtn, bar, combo);
+    const top = h("div", { class: "lesson-top" }, closeBtn, walk.el, combo);
     const body = h("div", { class: "stack" });
     root.append(h("div", { class: "stack", style: `--u:${L.unit.c}` }, top, body));
     let onEnter = null, onNum = null, inEx = false;
@@ -591,7 +594,7 @@
     };
     document.addEventListener("keydown", onKey);
     PT.cleanup = () => document.removeEventListener("keydown", onKey);
-    const setBar = (f) => (bar.firstChild.style.width = `${Math.round(f * 100)}%`);
+    const setBar = walk.set;
 
     function explain() {
       setBar(0);
@@ -599,7 +602,10 @@
       next.onclick = words;
       onEnter = words;
       PT.put(body, 
-        h("div", {}, h("div", { class: "label" }, `${unitLabel(L.unit)} · ${L.unit.t} · lição`), h("h1", {}, L.t)),
+        h("div", { class: "lesson-hero" },
+          h("div", { class: "unit-pic" }, h("span", { html: PT.scene(place.id, "pic") }), PT.pin(place.name)),
+          h("span", { class: "lesson-e", "aria-hidden": "true" }, L.e),
+          h("div", { class: "lesson-t" }, h("div", { class: "label" }, `${unitLabel(L.unit)} · ${L.unit.t}`), h("h1", {}, L.t))),
         h("div", { class: "panel explain" }, L.ex.map((p) => h("p", { html: md(p) }))),
         L.pt && S.settings.ptNotes ? h("div", { class: "pt-note", html: "🇵🇹 " + md(L.pt) }) : null,
         PT.gramLinks(L.id, "📘 Quer saber mais? A gramática", ({ T, p }) => PT.gramSheet(T, p)),
@@ -649,13 +655,14 @@
       function result(r) {
         checked = true;
         const firstTime = !it.retry;
+        let gain = 0;
         S.stats.answers++;
         if (firstTime) st.total++;
         if (r.ok) {
           if (firstTime) st.first++;
           st.combo++; st.best = Math.max(st.best, st.combo);
           S.stats.correct++;
-          const gain = 2 + (st.combo >= 5 ? 1 : 0);
+          gain = 2 + (st.combo >= 5 ? 1 : 0);
           st.xp += gain;
           PT.gain(gain);
           if (st.combo === 10) PT.award("combo10");
@@ -664,15 +671,21 @@
           if (!it.retry) { st.queue.push({ ...it, retry: true }); noteMistake(it, it.Lr || L); }
         }
         combo.textContent = st.combo >= 3 ? `🔥 ${st.combo}` : "";
+        combo.classList.remove("up");
+        if (st.combo >= 3) { void combo.offsetWidth; combo.classList.add("up"); }
+        walk.react(r.ok);
+        // cinco, dez, quinze… acertos seguidos ganham uma festinha
+        const party = r.ok && st.combo >= 5 && st.combo % 5 === 0;
+        if (party) PT.confetti(36);
         const cont = h("button", { class: "btn block " + (r.ok ? "good" : "bad"), onclick: nextItem }, "Continuar");
         foot.className = "feedback " + (r.ok ? "ok" : "no");
-        PT.put(foot, 
+        PT.put(foot, PT.peek(r.ok, st.combo),
           h("div", { class: "row", style: "flex-wrap:nowrap" },
             h("div", { style: "flex:1" },
-              h("div", { class: "verdict" }, r.ok ? pick(PT.PRAISE) : pick(PT.OOPS)),
+              h("div", { class: "verdict" }, party ? `${st.combo} seguidas!` : r.ok ? pick(PT.PRAISE) : pick(PT.OOPS), gain ? h("span", { class: "xp-pop" }, `+${gain} XP`) : null),
               r.note ? h("p", { class: "small" }, r.note) : null,
               !r.ok && r.correct ? h("p", {}, "Resposta certa: ", h("strong", {}, r.correct)) : null,
-              r.ok && st.combo >= 3 ? h("p", { class: "small" }, `${st.combo} seguidas!`) : null),
+              r.ok && st.combo >= 3 && !party ? h("p", { class: "small" }, `${st.combo} seguidas!`) : null),
             r.say ? PT.speakBtn(r.say) : null),
           r.ok ? null : PT.whyBox(r),
           cont);
@@ -702,12 +715,16 @@
 
       // A próxima lição continua no mesmo caminho: na trilha principal ou no caminho opcional.
       const pool = L.unit.track ? PT.trackLessons(L.unit.track) : PT.mainLessons(), nl = pool.find((l) => !(S.lessons[l.id] || {}).done);
+      // Acabou de completar a unidade? O Caramelo anuncia a próxima parada.
+      const unitDone = !practice && L.unit.lessons.every((l) => (S.lessons[l.id] || {}).done);
+      const nextPlace = unitDone && nl && nl.unit.id !== L.unit.id ? PT.placeOf(nl.unit, unitIndex(nl.unit)) : null;
       PT.put(body, h("div", { class: "results" },
-        PT.wave(),
-        h("div", { class: "label" }, practice ? "Prática completa" : "Lição completa"),
+        PT.endHero(perfect ? 1 : acc >= 0.6 ? 0.8 : 0.4, { unit: L.unit, i: unitIndex(L.unit), say: nextPlace ? `Parada completa! Próxima: ${nextPlace.name}!` : null }),
+        h("div", { class: "label" }, unitDone ? `${L.unit.t} · unidade completa` : practice ? "Prática completa" : "Lição completa"),
         h("h1", {}, perfect ? "Sem nenhum erro!" : stars === 3 ? "Excelente!" : stars === 2 ? "Muito bem!" : "Lição feita!"),
-        h("div", { class: "stars-big", "aria-label": `${stars} de 3 estrelas` }, [1, 2, 3].map((n) => h("span", { class: n <= stars ? "" : "off" }, "⭐"))),
-        h("div", { class: "xp-big num" }, `+${st.xp} XP`),
+        PT.starsBig(stars),
+        h("div", { class: "xp-big" }, PT.countUp(st.xp, "+", " XP")),
+        PT.goalStrip(st.xp),
         h("div", { class: "stat-row" },
           h("div", { class: "stat" }, h("b", {}, `${Math.round(acc * 100)}%`), h("span", {}, "acertos de primeira")),
           h("div", { class: "stat" }, h("b", {}, st.best), h("span", {}, "melhor sequência")),

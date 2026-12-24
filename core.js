@@ -252,7 +252,7 @@
   PT.speakSoon = function (text, ms = 250) { clearTimeout(soon); soon = setTimeout(() => PT.speak(text), ms); };
   /* Duas vozes: a do aparelho (palavras soltas, Portugal e reserva) e a do Claude (frases, conversa e histórias).
      A do Claude tem um limite por hora: quando ele acaba, ou quando ela demora, a do aparelho continua do mesmo ponto. */
-  const cv = { t: null, denied: false, offUntil: 0 };
+  const cv = { t: null, denied: false, offUntil: 0, live: 0 }; // live: leituras do Claude pedidas e ainda não terminadas
   PT.claudeVoice = cv;
   PT.CLAUDE_VOICES = ["buttery", "airy", "glassy", "rounded"];
   PT.loadClaudeVoice = function () {
@@ -265,7 +265,12 @@
   const claudeOk = () => !!(cv.t && !cv.denied && PT.S.settings.vozIA && Date.now() > cv.offUntil);
   let said = 0; // cada fala tem um número: uma fala nova, ou PT.hush, encerra a anterior
   const clean = (text) => String(text).replace(/\b(vc|tb|pq|bjs|td|hj|blz|msg|obg|abs)\b/gi, (m) => ABBR[m.toLowerCase()]).replace(/k{3,}/gi, "rá rá rá");
-  const stopClaude = () => { if (cv.t) { try { if (cv.t.active()) cv.t.stop().catch(() => {}); } catch (e) { /* nada */ } } };
+  /* Para a voz do Claude e espera ela confirmar (no máximo 1 s). Não basta olhar active(): uma leitura recém-pedida ainda
+     não aparece ali, e um pedido novo recusado deixa a leitura anterior tocando. */
+  const stopClaude = async (force) => {
+    if (!cv.t) return;
+    try { if (force || cv.live || cv.t.active()) await Promise.race([cv.t.stop(), new Promise((r) => setTimeout(r, 1000))]); } catch (e) { /* nada */ }
+  };
   const stopDevice = () => { if (tts.ok) { try { speechSynthesis.cancel(); } catch (e) { /* nada */ } } };
   PT.hush = function () { clearTimeout(soon); said++; stopDevice(); stopClaude(); if (PT.stopListen) PT.stopListen(); };
   function deviceSay(text, opts) {
@@ -289,6 +294,7 @@
     let at = 0, started = false, late = false;
     const off = t.onLine(({ id }) => { const [k, n] = String(id || "").split(":"); if (Number(k) === me) { started = true; at = Number(n); } });
     const timer = setTimeout(() => { if (!started && me === said) { late = true; t.stop().catch(() => {}); } }, 7000);
+    cv.live++;
     try {
       await t.speak(lines.map((l, i) => ({ text: clean(l.text).slice(0, 2000), voice: l.voice || PT.S.settings.vozIA, id: `${me}:${i}`, gapBeforeMs: 250 })),
         { language: "pt-BR", rate: Math.max(0.7, (opts.slow ? 0.72 : 1) * (PT.S.settings.rate || 1)) });
@@ -300,12 +306,13 @@
       // a pessoa desligou a leitura em voz alta: não insistir com outra voz
       if (c === "not_granted") { cv.denied = true; PT.toast("🔇", "A voz do Claude está desligada. Escolha a voz do aparelho em Ajustes → Vozes e som."); return false; }
       if (c === "stopped" || c === "busy" || (c === "no_gesture" && e.retryAfterMs)) return false;
-      if (c === "rate_limited") cv.offUntil = Date.now() + (e.retryAfterMs || 300000);
+      if (c === "rate_limited") cv.offUntil = Date.now() + (e.retryAfterMs || 60000);
       else if (c === "unavailable" || c === "upstream_error") cv.offUntil = Date.now() + 120000;
       return at;
-    } finally { clearTimeout(timer); off(); }
+    } finally { cv.live--; clearTimeout(timer); off(); }
   }
   // Várias linhas seguidas: [{ text, g? }], g = "f" ou "m" para a voz de um personagem. Resolve com true quando leu tudo.
+  // opts.only: é uma amostra de uma voz do Claude; se ela não puder falar agora, avisa em vez de usar a do aparelho.
   PT.speakLines = async function (lines, opts = {}) {
     clearTimeout(soon);
     const me = ++said, btn = opts.btn;
@@ -315,7 +322,9 @@
     try {
       const L = lines.map((l) => ({ ...l, voice: l.voice || PT.voiceFor(l.g) }));
       let claude = !!opts.claude, i = 0;
-      if (!claude || !claudeOk() || !L[0].voice) stopClaude();
+      const rest = () => { stopClaude(true); PT.toast("⏳", "A voz do Claude está descansando. Tente de novo daqui a pouco."); return false; };
+      // a voz do aparelho só começa depois que a do Claude parou
+      if (cv.t && (cv.live || cv.t.active()) && !(claude && claudeOk() && L[0].voice)) await stopClaude();
       while (i < L.length) {
         if (me !== said) return false;
         if (claude && L[i].voice && claudeOk()) {
@@ -323,9 +332,13 @@
           let end = i; while (end < L.length && L[end].voice) end++;
           const r = await claudeSay(L.slice(i, end), opts, me);
           if (r === false) return false;
-          if (r === true) i = end; else { i += r; claude = false; }
+          if (r === true) { i = end; continue; }
+          if (opts.only) return rest();
+          i += r; claude = false;
+          await stopClaude(true);
           continue;
         }
+        if (opts.only && L[i].voice && !cv.denied) return rest();
         if (!(await deviceSay(L[i].text, { ...opts, g: L[i].g }))) return false;
         i++;
         if (i < L.length) await new Promise((r) => setTimeout(r, 280));
@@ -345,7 +358,7 @@
     const end = (v, msg) => { S.vozF = v; PT.save(); PT.hush(); PT.put(box, h("p", { class: "small" }, msg + " Você pode mudar em Ajustes → Vozes e som.")); };
     const btns = PT.CLAUDE_VOICES.map((v, i) => [v, i + 1]).filter(([v]) => v !== (S.vozM || "buttery")).map(([v, n]) => h("button", { class: "btn ghost sm", type: "button", onclick: (e) => {
       cur = v; use.hidden = false; use.textContent = `Usar a Voz ${n}`;
-      PT.speakLines([{ text: "Oi! Eu sou a Ana. Tudo bem com você?", voice: v }], { claude: true, btn: e.currentTarget });
+      PT.speakLines([{ text: "Oi! Eu sou a Ana. Tudo bem com você?", voice: v }], { claude: true, only: true, btn: e.currentTarget });
     } }, `▶ Voz ${n}`));
     use.onclick = () => end(cur, "Pronto! As personagens mulheres vão falar com essa voz.");
     box.append(h("p", {}, h("b", {}, "Qual destas vozes é de mulher? "), "Ouça e escolha a voz das personagens."),
@@ -620,11 +633,11 @@
       let claude = null, device;
       if (cv.t) {
         const ps = select("set-vozia", S.settings.vozIA || "", true);
-        const playP = (btn) => PT.speakLines([{ text: AMOSTRA }], { claude: true, btn });
+        const playP = (btn) => PT.speakLines([{ text: AMOSTRA }], { claude: true, only: true, btn });
         ps.onchange = () => { S.settings.vozIA = ps.value; cv.denied = false; PT.save(); playP(); };
         const who = (g, key, label) => {
           const cs = select("set-" + key.toLowerCase(), g === "m" ? S.settings.vozM || "buttery" : S.settings.vozF || "", g === "f");
-          const play = (btn) => PT.speakLines([{ text: AMOSTRA, g }], { claude: true, btn });
+          const play = (btn) => PT.speakLines([{ text: AMOSTRA, g }], { claude: true, only: true, btn });
           cs.onchange = () => { S.settings[key] = cs.value; PT.save(); play(); };
           return h("label", { class: "field" }, h("span", { class: "label" }, label), pickRow(cs, play));
         };

@@ -158,7 +158,12 @@
         note("voz", `falhou (${c})`);
       } finally { b.classList.remove("playing"); }
     } }, label));
-    const devBtn = h("button", { class: "btn ghost sm", type: "button", disabled: !PT.tts.ok, onclick: () => { turn++; stopAll(); PT.speak(FRASE); } }, "Voz do aparelho");
+    const devBtn = h("button", { class: "btn ghost sm", type: "button", disabled: !PT.tts.ok, onclick: async () => {
+      const me = ++turn; stopAll();
+      // espera a voz do Claude parar, para as duas não falarem juntas
+      if (tts) { try { await Promise.race([tts.stop(), new Promise((r) => setTimeout(r, 1000))]); } catch (e) { /* nada */ } }
+      if (alive && me === turn) PT.speakLines([{ text: FRASE }]);
+    } }, "Voz do aparelho");
     const prefs = h("div", { class: "row", style: "gap:8px", hidden: !/funciona|preferida/.test(R.voz) }, [...VOZES.map(([id, l]) => [id, l]), ["aparelho", "Voz do aparelho"]].map(([id, l]) =>
       h("button", { class: "btn sm ghost", type: "button", onclick: () => { note("voz", `funciona, preferida: ${id}`); vMsg.textContent = `Anotado: você prefere a ${l}.`; } }, "⭐ " + l)));
     const cl = window.claude;

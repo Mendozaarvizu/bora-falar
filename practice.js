@@ -258,7 +258,7 @@
     for (const k of keys) (groups[m[k].group] = groups[m[k].group] || []).push(k);
     const mastered = keys.filter((k) => PT.srs.strength(k) === 3).length;
     root.append(h("div", { class: "stack" },
-      h("div", { class: "stack", style: "gap:4px" }, PT.backLink("praticar", "Praticar"), h("h1", {}, "Cartões"), h("p", { class: "muted small" }, "Cada palavra volta na hora certa, antes de você esquecer.")),
+      PT.tabHead("Cartões", "Cada palavra volta na hora certa, antes de você esquecer.", "cartao", c.total && !n ? "feliz" : "oi", PT.backLink("praticar", "Praticar")),
       c.total ? h("section", { class: "panel stack" },
         h("div", { class: "stat-row" },
           h("div", { class: "stat" }, h("b", {}, c.due), h("span", {}, "para revisar")),
@@ -427,7 +427,7 @@
         : null;
     const group = (title, rows) => h("section", { class: "stack", style: "gap:8px" }, h("h2", {}, title), h("div", { class: "lrows" }, rows.map(PT.rowBtn)));
     root.append(h("div", { class: "stack", style: "gap:24px" },
-      h("h1", {}, "Praticar"),
+      PT.tabHead("Praticar", "Um pouco por dia já faz diferença.", "fones"),
       group("Lembrar", [
         { e: "🃏", t: "Cartões", sub: n ? `${n} para hoje` : c.total ? "Tudo em dia" : "As palavras das suas lições", go: () => PT.go("cartoes") },
         { e: "🎯", t: "Meus erros", sub: wrong ? `${wrong} para praticar` : "Nenhum erro na lista agora", go: PT.startMistakes, off: !wrong },

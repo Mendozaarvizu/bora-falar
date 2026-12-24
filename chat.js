@@ -130,13 +130,13 @@ Responda só com um array JSON de 3 strings.`, { modelTier: "default", cache: fa
   const allScenes = () => PT.SCENES.concat(PT.TRACKS.flatMap((T) => T.scenes));
   function sceneBtn(s) {
     const saved = load(s.id), n = saved ? saved.msgs.filter((m) => m.role === "user").length : 0;
-    return PT.rowBtn({ e: s.e, t: s.t, sub: n ? h("span", { class: "going" }, `Continuar · ${n} ${n === 1 ? "mensagem sua" : "mensagens suas"}`) : s.d, go: () => PT.startChat(s.id) });
+    return PT.rowBtn({ e: PT.avatar(s.who, s.g, s.e), t: s.t, sub: n ? h("span", { class: "going" }, `Continuar · ${n} ${n === 1 ? "mensagem sua" : "mensagens suas"}`) : s.d, go: () => PT.startChat(s.id) });
   }
   PT.views.conversa = function (root) {
     const note = h("div", { class: "notice", hidden: true });
     const L = level(), next = PT.LEVELS[PT.LEVELS.indexOf(L) + 1];
     root.append(h("div", { class: "stack" },
-      h("div", {}, h("h1", {}, "Conversa"), h("p", { class: "muted small" }, PT.canListen() ? "Escolha uma cena. Escreva ou fale: a IA responde e corrige cada mensagem sua." : "Escolha uma cena. A IA responde e corrige cada mensagem sua.")),
+      PT.tabHead("Conversa", PT.canListen() ? "Escolha uma cena. Escreva ou fale: a IA responde e corrige cada mensagem sua." : "Escolha uma cena. A IA responde e corrige cada mensagem sua.", "papo", "feliz"),
       h("div", { class: "lv-line", style: `--lv:${L.c}` },
         h("span", { class: "lv-chip" }, `${L.id} · ${L.t}`),
         h("span", { class: "small muted" }, `A IA fala no seu nível.${next && !L.partial && L.units.length ? ` Depois do ${L.id}, ela passa para o ${next.id}.` : ""}`)),
@@ -176,6 +176,8 @@ Responda só com um array JSON de 3 strings.`, { modelTier: "default", cache: fa
     const status = h("p", { class: "small", style: "color:var(--bad)", hidden: true });
     const goalBox = h("div", { class: "goals", hidden: true, "aria-live": "polite" });
     let ear = null, spoken = false;
+    const face = PT.avatar(scene.who, scene.g, scene.e);
+    face.classList.add("big");
     const mic = h("button", { class: "mic", type: "button", "aria-label": "Falar", title: "Falar", html: PT.MIC, hidden: !PT.canListen() });
     mic.onclick = async () => {
       if (ear) { ear.stop(); return; }
@@ -195,7 +197,7 @@ Responda só com um array JSON de 3 strings.`, { modelTier: "default", cache: fa
     root.append(h("div", { class: "stack" },
       h("div", { class: "row", style: "flex-wrap:nowrap" },
         h("button", { class: "icon-btn", "aria-label": "Voltar", html: ICON.back, onclick: () => { if (ctl) ctl.abort(); PT.go(from); } }),
-        h("span", { style: "font-size:1.8rem" }, scene.e),
+        face,
         h("div", { style: "flex:1;min-width:0" }, h("h2", {}, scene.t), h("div", { class: "small muted" }, `com ${scene.who} · nível ${level(scene).id}`)),
         h("button", { class: "link small", onclick: () => PT.confirm("Recomeçar a conversa?", "As mensagens desta conversa vão sumir.", "Recomeçar", () => { drop(scene.id); PT.startChat(scene.id, from); }) }, "Recomeçar")),
       h("div", { class: "ctx" }, "🎬 ", scene.d), scene.g === "f" ? PT.voicePick() : null, goalBox,
@@ -272,7 +274,7 @@ Responda só com um array JSON de 3 strings.`, { modelTier: "default", cache: fa
       const simple = m.simple ? h("div", { class: "simple" }, m.simple) : null;
       const simBtn = h("button", { type: "button" }, "Mais simples");
       simBtn.onclick = () => simplify(m, simBtn);
-      return h("div", { class: "msg ai" }, h("span", { class: "who" }, scene.who), h("div", { class: "b" }, m.content),
+      return h("div", { class: "msg ai" }, PT.avatar(scene.who, scene.g), h("span", { class: "who" }, scene.who), h("div", { class: "b" }, m.content),
         h("div", { class: "acts" }, h("button", { type: "button", onclick: (e) => PT.speak(m.content, { g: scene.g, btn: e.currentTarget }) }, "🔊 Ouvir"), m.simple ? null : simBtn), simple);
     }
     function draw() { PT.put(list, ...convo.msgs.map(msgEl)); }
@@ -283,7 +285,7 @@ Responda só com um array JSON de 3 strings.`, { modelTier: "default", cache: fa
       busy = true; ctl = new AbortController();
       send.textContent = "Parar";
       const bubble = h("div", { class: "b" }, h("span", { class: "thinking", "aria-label": "Pensando" }, h("i"), h("i"), h("i")));
-      const holder = h("div", { class: "msg ai" }, h("span", { class: "who" }, scene.who), bubble);
+      const holder = h("div", { class: "msg ai talking" }, PT.avatar(scene.who, scene.g), h("span", { class: "who" }, scene.who), bubble);
       list.append(holder); scrollEnd();
       const turns = [{ role: "user", content: rules(scene) }, ...convo.msgs.slice(-16).map((m) => ({ role: m.role, content: m.content }))];
       try {
@@ -356,7 +358,7 @@ Responda só com um array JSON de 3 strings.`, { modelTier: "default", cache: fa
       if (n < 3) { PT.toast("✋", "Mande pelo menos 3 mensagens antes de pedir a avaliação."); return; }
       const sample = await getSample();
       if (!sample || aiOff) return;
-      const box = h("div", { class: "stack" }, h("h2", {}, "Avaliação"), h("p", { class: "muted" }, h("span", { class: "thinking" }, h("i"), h("i"), h("i")), " A professora está lendo a conversa… (pode levar até um minuto)"));
+      const box = h("div", { class: "stack" }, h("h2", {}, "Avaliação"), PT.dogWait("curioso", "capelo"), h("p", { class: "muted" }, h("span", { class: "thinking" }, h("i"), h("i"), h("i")), " A professora está lendo a conversa… (pode levar até um minuto)"));
       const close = PT.modal(box);
       try {
         const r = await sample.json(`Você é professor de português do Brasil. Avalie as mensagens do ALUNO nesta conversa. O aluno está no nível ${level(scene).id} do QECR e fala espanhol: compare com o que se espera de um aluno ${level(scene).id} e escreva tudo em português ${level(scene).id === "A1" ? "muito simples" : "simples"}, sem traduções.

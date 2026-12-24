@@ -93,7 +93,7 @@
     };
     input.oninput = search;
     root.append(h("div", { class: "stack", style: "gap:20px" },
-      h("h1", {}, "Guia"),
+      PT.tabHead("Guia", "Os sons e a gramática, para consultar quando quiser.", "leitura"),
       input, found, home));
     keepQ = "";
     PT.put(home,

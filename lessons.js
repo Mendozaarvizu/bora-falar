@@ -729,6 +729,7 @@
           h("div", { class: "stat" }, h("b", {}, `${Math.round(acc * 100)}%`), h("span", {}, "acertos de primeira")),
           h("div", { class: "stat" }, h("b", {}, st.best), h("span", {}, "melhor sequência")),
           h("div", { class: "stat" }, h("b", {}, added), h("span", {}, "cartões novos"))),
+        practice ? null : PT.tileWon(L.id),
         added ? h("p", { class: "muted small" }, "As palavras desta lição já estão nos seus cartões de revisão.") : null,
         gram.length ? h("button", { class: "gunlock", type: "button", onclick: () => (gram.length === 1 ? PT.go("gram", gram[0].id) : PT.go("estudo")) },
           h("span", { class: "label" }, "📘 Novo na gramática"),

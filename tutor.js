@@ -195,7 +195,7 @@ A frase do aluno está correta em português do Brasil (vale o falado), sem o er
     let gone = false;
     const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), 90000);
     PT.focus((root) => root.append(h("div", { class: "stack", style: "align-items:center;text-align:center;padding-top:60px;gap:18px" },
-      h("div", { style: "font-size:3rem", "aria-hidden": "true" }, "🧑‍🏫"), h("h1", {}, "Preparando o seu treino…"),
+      PT.dogWait("curioso", "capelo"), h("h1", {}, "Preparando o seu treino…"),
       h("p", { class: "muted", style: "max-width:36ch" }, "O tutor escreve exercícios para os seus pontos fracos e confere cada um. Pode levar até um minuto."),
       h("span", { class: "thinking" }, h("i"), h("i"), h("i")),
       h("button", { class: "btn ghost", type: "button", onclick: () => PT.go("tutor") }, "Cancelar"))));
@@ -204,7 +204,7 @@ A frase do aluno está correta em português do Brasil (vale o falado), sem o er
       clearTimeout(timer);
       if (gone) return;
       PT.focus((root) => root.append(h("div", { class: "stack", style: "align-items:center;text-align:center;padding-top:60px;gap:18px" },
-        h("h1", {}, "O treino não ficou pronto"), h("p", { class: "muted", style: "max-width:36ch" }, errText(e)),
+        PT.dogWait("triste"), h("h1", {}, "O treino não ficou pronto"), h("p", { class: "muted", style: "max-width:36ch" }, errText(e)),
         h("button", { class: "btn", type: "button", onclick: PT.startTutor }, "Tentar de novo"), h("button", { class: "btn ghost", type: "button", onclick: () => PT.go("tutor") }, "Voltar"))));
     });
   };
@@ -284,7 +284,7 @@ A frase do aluno está correta em português do Brasil (vale o falado), sem o er
     const start = h("button", { class: "btn block", type: "button", disabled: !can, onclick: PT.startTutor }, "Treinar agora");
     PT.ai().then((s) => { if (!s) { note.hidden = false; start.disabled = true; } });
     root.append(h("div", { class: "stack", style: "gap:20px" },
-      h("div", { class: "stack", style: "gap:4px" }, PT.backLink("praticar", "Praticar"), h("h1", {}, "Seu tutor"), h("p", { class: "muted" }, "Ele junta os seus erros das conversas e dos exercícios e escreve um treino novo para você.")),
+      PT.tabHead("Seu tutor", "Ele junta os seus erros das conversas e dos exercícios e escreve um treino novo para você.", "capelo", "oi", PT.backLink("praticar", "Praticar")),
       note, start,
       can ? null : h("p", { class: "small muted" }, "Ainda faltam pistas. Converse com a IA ou faça uma lição, e o tutor começa a trabalhar."),
       pts.length ? h("section", { class: "stack", style: "gap:14px" },

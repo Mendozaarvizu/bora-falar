@@ -763,7 +763,8 @@
   };
 
   /* ---------- perfil ---------- */
-  PT.views.perfil = function (root) {
+  // arg: qual mural mostrar (o cartão "Você ganhou um azulejo!" abre direto no mural da lição)
+  PT.views.perfil = function (root, arg) {
     const S = PT.S, L = PT.levelOf(S.xp), base = PT.levelBase(L), next = PT.levelBase(L + 1);
     const tn = todayNum(), goal = S.settings.goal, sk = PT.streak(), words = PT.srs.counts().words;
     const lessons = Object.values(S.lessons).filter((l) => l.done).length;
@@ -782,6 +783,7 @@
             h("p", { class: "small muted num" }, `${S.xp} XP · faltam ${next - S.xp} para o nível ${L + 1}`))),
         h("div", { class: "bar" }, h("i", { style: `width:${((S.xp - base) / (next - base)) * 100}%` }))),
       h("div", { class: "stat-row" }, stat(sk, "dia seguido", "dias seguidos"), stat(lessons, "lição feita", "lições feitas"), stat(words, "palavra", "palavras")),
+      PT.mural(arg),
       h("section", { class: "stack", style: "gap:8px" },
         h("div", { class: "row", style: "align-items:baseline" }, h("h2", { style: "margin-right:auto" }, "Últimos 28 dias"), h("span", { class: "small muted" }, "Dourado: meta batida")), heat),
       h("section", { class: "stack", style: "gap:10px" },
@@ -791,6 +793,7 @@
           h("summary", {}, h("h3", { style: "flex:1" }, miss.length === 1 ? "Falta 1" : `Faltam ${miss.length}`), h("span", { class: "chev", "aria-hidden": "true", html: ICON.chev })),
           h("div", { class: "misses" }, miss.map((b) => h("div", {}, h("span", { class: "e", "aria-hidden": "true" }, b.e), h("span", {}, h("b", {}, b.t), h("small", {}, b.d)))))) : null)
     ));
+    if (arg) requestAnimationFrame(() => { const m = $("#mural"), t = $(".top"); if (m) window.scrollTo(0, m.getBoundingClientRect().top + scrollY - (t ? t.offsetHeight : 0) - 24); });
   };
 
   /* ---------- início do app ---------- */

@@ -454,6 +454,7 @@
         const nl = lessons().find((l) => !isDone(l));
         return h("div", { class: "stack", style: "width:100%;gap:14px;align-items:center" },
           PT.starsBig(result.stars),
+          practice ? null : PT.tileWon(L.id),
           h("p", { class: "muted" }, `${score.ok} de ${score.n} certos${score.rec ? ` · ${score.rec} ${score.rec === 1 ? "gravação" : "gravações"} da sua voz` : ""}.${score.kept ? " Os sons que você errou foram para “Meus erros”." : ""}`),
           nl ? h("button", { class: "btn block", onclick: () => PT.startSound(nl.id) }, `Próxima: ${nl.t}`) : null);
       }

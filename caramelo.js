@@ -19,14 +19,24 @@
     sono: '<path class="ln" d="M52 43v5m-5 2q5 3 10 0"/>',
     curioso: '<path class="ln" d="M52 43v5m-6 1q6 5 12 0"/>'
   };
-  const headOf = (mood) => `<g class="head"><ellipse cx="52" cy="36" rx="28" ry="25" fill="#DB9A4E"/><path class="ear" d="M28 18C10 18 6 44 16 54c10-4 12-18 18-30z" fill="#9E5D26"/><path class="ear r" d="M76 18c18 0 22 26 12 36-10-4-12-18-18-30z" fill="#9E5D26"/>
-<ellipse cx="52" cy="46" rx="16" ry="12" fill="#F6D49E"/>${MOUTH[mood] || MOUTH.oi}<ellipse cx="52" cy="40" rx="6" ry="4.200" fill="#2A1A10"/><g fill="#2A1A10">${EYES[mood] || EYES.oi}</g></g>`;
-  PT.caramelo = (mood = "oi") => `<svg class="dog dog-${mood}" viewBox="0 0 108 114" aria-hidden="true">
+  // O que ele usa em cada tela: fones, óculos de leitura, capelo de formatura (na cabeça), um cartão ou um balão (à parte).
+  const HAT = {
+    fones: '<path d="M25 34C22 2 82 2 79 34" fill="none" stroke="#D4451B" stroke-width="5"/><rect x="17" y="27" width="13" height="20" rx="6" fill="#D4451B"/><rect x="74" y="27" width="13" height="20" rx="6" fill="#D4451B"/>',
+    leitura: '<g fill="rgba(255,255,255,.35)" stroke="#34210F" stroke-width="2.600"><circle cx="41" cy="31" r="8.500"/><circle cx="63" cy="31" r="8.500"/><path d="M49.500 30q2.500-2 5 0" fill="none"/></g>',
+    capelo: '<path d="M36 10v9q16 7 32 0v-9z" fill="#34506B"/><path d="M52-3l32 11-32 11L20 8z" fill="#20364C"/><path d="M52 8l25 4v11" fill="none" stroke="#FFC72E" stroke-width="2.200"/><circle cx="77" cy="25" r="3" fill="#FFC72E"/>'
+  };
+  const HOLD = {
+    cartao: '<g transform="translate(52 91) rotate(-7)"><rect x="-15" y="-17" width="30" height="34" rx="5" fill="#fff" stroke="#34210F" stroke-width="2"/><path d="M0 9C-14-1-7-10 0-4 7-10 14-1 0 9z" fill="#D4451B"/></g>',
+    papo: '<path d="M80 2h24q6 0 6 6v10q0 6-6 6H92l-8 7v-7h-4q-6 0-6-6V8q0-6 6-6z" fill="#fff" stroke="#34210F" stroke-width="2"/><g fill="#D4451B"><circle cx="84" cy="13" r="2.300"/><circle cx="92" cy="13" r="2.300"/><circle cx="100" cy="13" r="2.300"/></g>'
+  };
+  const headOf = (mood, prop) => `<g class="head"><ellipse cx="52" cy="36" rx="28" ry="25" fill="#DB9A4E"/><path class="ear" d="M28 18C10 18 6 44 16 54c10-4 12-18 18-30z" fill="#9E5D26"/><path class="ear r" d="M76 18c18 0 22 26 12 36-10-4-12-18-18-30z" fill="#9E5D26"/>
+<ellipse cx="52" cy="46" rx="16" ry="12" fill="#F6D49E"/>${MOUTH[mood] || MOUTH.oi}<ellipse cx="52" cy="40" rx="6" ry="4.200" fill="#2A1A10"/><g fill="#2A1A10">${EYES[mood] || EYES.oi}</g>${HAT[prop] || ""}</g>`;
+  PT.caramelo = (mood = "oi", prop) => `<svg class="dog dog-${mood}" viewBox="0 0 108 114" aria-hidden="true">
 <g class="tail"><path d="M74 90C96 86 100 66 91 56" fill="none" stroke="#C5803A" stroke-width="10" stroke-linecap="round"/></g>
 <path d="M27 108C22 72 36 56 52 56s31 16 26 52z" fill="#DB9A4E"/><ellipse cx="52" cy="82" rx="13" ry="18" fill="#F6D49E"/>
 <rect x="33" y="84" width="13" height="25" rx="6.500" fill="#E3A65C"/><rect x="58" y="84" width="13" height="25" rx="6.500" fill="#E3A65C"/><ellipse cx="39.500" cy="107" rx="8" ry="4.500" fill="#F6D49E"/><ellipse cx="64.500" cy="107" rx="8" ry="4.500" fill="#F6D49E"/>
 <path d="M36 60q16 9 32 0" fill="none" stroke="#D4451B" stroke-width="6" stroke-linecap="round"/><circle cx="52" cy="69" r="4.500" fill="#FFC72E"/>
-${headOf(mood)}
+${headOf(mood, prop)}${HOLD[prop] || ""}
 ${mood === "sono" ? '<text class="zz" x="84" y="22" font-size="17">z</text><text class="zz b" x="95" y="10" font-size="12">z</text>' : ""}</svg>`;
 
   /* ---------- as paisagens ---------- */
@@ -73,6 +83,15 @@ ${mood === "sono" ? '<text class="zz" x="84" y="22" font-size="17">z</text><text
   PT.placeOf = (u, i = 0) => { const id = AT[u.id] || ORDER[i % ORDER.length]; return { id, name: SCENES[id][0] }; };
   // "hero": a cena inteira, no alto do Hoje. "pic": de perto, para as unidades (faixa larga ou quadradinho).
   PT.scene = (id, kind) => `<svg class="scene-svg" viewBox="${kind === "pic" ? "204 74 180 152" : "0 0 400 250"}" preserveAspectRatio="xMidYMax meet" aria-hidden="true">${sky}${SCENES[id][1]()}</svg>`;
+
+  PT.sceneArt = (id) => sky + SCENES[id][1]();
+
+  /* ---------- o alto das telas: o título e o Caramelo, com alguma coisa a ver com a tela ---------- */
+  PT.tabHead = (title, sub, prop, mood = "oi", back) => PT.h("div", { class: "tab-head" },
+    PT.h("div", { class: "stack", style: "gap:4px;flex:1;min-width:0" }, back || null, PT.h("h1", {}, title), sub ? PT.h("p", { class: "muted small" }, sub) : null),
+    PT.h("span", { class: "tab-dog", "aria-hidden": "true", html: PT.caramelo(mood, prop) }));
+  // Uma tela de espera (ou de erro): o Caramelo grande no meio.
+  PT.dogWait = (mood, prop) => PT.h("div", { class: "dog-wait", "aria-hidden": "true", html: PT.caramelo(mood, prop) });
 
   /* ---------- o que o Caramelo diz no Hoje ---------- */
   const CARINHO = ["Au au!", "Isso! Mais carinho, por favor.", "Cadê o meu pão de queijo?", "Adoro viajar com você!", "Bora falar mais um pouquinho?", "Você já bebeu água hoje?"];

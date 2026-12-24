@@ -27,6 +27,8 @@ Plain HTML and JavaScript, with no build step and no dependencies. `index.html` 
 |---|---|
 | `data-*.js` | Content: lessons, levels, sounds, grammar, quiz questions |
 | `caramelo.js` | The dog mascot and the illustrated Brazilian places, drawn in SVG |
+| `rostos.js` | Faces for the conversation characters, drawn in SVG |
+| `azulejos.js` | The tile mural in the profile: each finished lesson adds a tile |
 | `core.js` | State, saving, navigation, home screen, profile |
 | `lessons.js` | Path and lesson exercises |
 | `practice.js` | The Praticar tab: flashcards, dictation, listening drills |

@@ -108,7 +108,7 @@ Responda só com JSON neste formato:
     const ctl = typeof AbortController === "function" ? new AbortController() : null;
     PT.focus((root) => {
       root.append(h("div", { class: "stack", style: "align-items:center;text-align:center;padding-top:60px;gap:18px" },
-        h("div", { style: "font-size:3rem", "aria-hidden": "true" }, "📻"),
+        PT.dogWait("curioso", "fones"),
         h("h1", {}, "Preparando uma história…"),
         h("p", { class: "muted", style: "max-width:34ch" }, "Um texto novo, no seu nível, para ouvir sem ler."),
         h("button", { class: "btn ghost", onclick: () => PT.go(PT.from("praticar")) }, "Cancelar")));

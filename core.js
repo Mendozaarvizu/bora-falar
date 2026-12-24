@@ -224,7 +224,12 @@
   });
 
   // Dia por padrão; noite só quando a pessoa escolhe no Ajustes
-  PT.applyTheme = () => document.documentElement.setAttribute("data-mode", PT.S.settings.night ? "night" : "day");
+  // e o céu das paisagens segue a hora: dia, fim de tarde ou noite
+  PT.applyTheme = () => {
+    const hr = new Date().getHours(), R = document.documentElement;
+    R.setAttribute("data-mode", PT.S.settings.night ? "night" : "day");
+    R.setAttribute("data-sky", hr >= 19 || hr < 5 ? "noite" : hr >= 17 || hr < 7 ? "tarde" : "dia");
+  };
 
   /* ---------- voz ---------- */
   const tts = { ok: "speechSynthesis" in window, voices: [], voice: null, voicePT: null };
@@ -523,6 +528,7 @@
 
   /* ---------- cabeçalho e navegação ---------- */
   PT.updateHeader = function () {
+    PT.applyTheme();
     const S = PT.S, t = PT.today(), goal = S.settings.goal, sk = PT.streak();
     const st = $("#chip-streak");
     st.querySelector(".num").textContent = sk;
@@ -551,6 +557,7 @@
     document.body.classList.remove("focus");
     if (!PT.views[tab]) tab = "inicio";
     PT.tab = tab;
+    document.body.dataset.tab = tab;
     const v = $("#view");
     PT.put(v);
     PT.views[tab](v, arg);
@@ -682,13 +689,16 @@
     return all.find((l) => !(PT.S.lessons[l.id] || {}).done)
       || all.slice().sort((a, b) => (PT.S.lessons[a.id].stars || 0) - (PT.S.lessons[b.id].stars || 0))[0];
   };
+  const PAW = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><ellipse cx="12" cy="16" rx="5.500" ry="4.500"/><ellipse cx="4.800" cy="11" rx="2.200" ry="3"/><ellipse cx="9.200" cy="6.400" rx="2.200" ry="3"/><ellipse cx="14.800" cy="6.400" rx="2.200" ry="3"/><ellipse cx="19.200" cy="11" rx="2.200" ry="3"/></svg>';
+  const PIN = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a7.500 7.500 0 0 0-7.500 7.500C4.500 15 12 22 12 22s7.500-7 7.500-12.500A7.500 7.500 0 0 0 12 2zm0 10.500a3 3 0 1 1 0-6 3 3 0 0 1 0 6z"/></svg>';
+  PT.pin = (name) => h("span", { class: "place" }, h("span", { html: PIN }), name);
   function weekStrip() {
     const tn = todayNum(), goal = PT.S.settings.goal;
     return h("div", { class: "week" }, Array.from({ length: 7 }, (_, i) => {
       const n = tn - 6 + i, d = PT.S.days[keyOf(n)] || {}, xp = d.xp || 0;
       const wd = new Date(n * 864e5).getUTCDay();
       return h("div", { class: "d" + (i === 6 ? " today" : "") },
-        h("span", { class: "dot" + (xp >= goal ? " met" : xp >= 10 ? " act" : ""), title: `${xp} XP` }, xp >= goal ? "★" : ""),
+        h("span", { class: "dot" + (xp >= goal ? " met" : xp >= 10 ? " act" : ""), title: `${xp} XP` }, xp >= 10 ? h("span", { class: "paw", html: PAW }) : ""),
         PT.WEEKDAYS[wd]);
     }));
   }
@@ -713,15 +723,21 @@
     const extra = wrong ? { e: "🎯", t: "Meus erros", sub: wrong === 1 ? "1 para praticar" : `${wrong} para praticar`, go: PT.startMistakes }
       : weak ? { e: "🧑‍🏫", t: "Seu tutor", sub: weak === 1 ? "1 ponto fraco para treinar" : `${weak} pontos fracos para treinar`, go: () => PT.go("tutor") } : null;
 
-    root.append(h("div", { class: "stack", style: "gap:20px" },
-      h("h1", {}, greeting()),
+    // A paisagem é a parada da próxima lição; o Caramelo fala da sua meta, da sequência ou da saudade.
+    const place = PT.placeOf(nl.unit, PT.UNITS.findIndex((u) => u.id === nl.unit.id));
+    const [mood, says] = PT.dogSays({ goalMet: t.xp >= goal, started: S.xp > 0, away: sk === 0 && t.xp === 0 && S.xp > 0, hour: new Date().getHours(), xp: t.xp, left: goal - t.xp, streak: sk, place: place.name });
 
-      h("section", { class: "goal", "aria-label": "Meta de hoje" },
+    const goalBox = h("section", { class: "panel goal", "aria-label": "Meta de hoje" },
         h("div", { class: "big-ring", html: `<svg viewBox="0 0 100 100"><circle class="track" cx="50" cy="50" r="42"/><circle class="fill" cx="50" cy="50" r="42" stroke-dasharray="${C}" stroke-dashoffset="${C * (1 - frac)}"/></svg><div class="mid"><div>${t.xp}<small>de ${goal}</small></div></div>` }),
         h("div", {},
           h("h2", {}, t.xp >= goal ? "Meta batida! 🎉" : `Faltam ${goal - t.xp} XP hoje`),
           h("p", { class: "muted small" }, sk > 0 ? `🔥 ${sk} ${sk === 1 ? "dia seguido" : "dias seguidos"}` : "Estude hoje para começar uma sequência."),
-          weekStrip())),
+          weekStrip()));
+
+    root.append(h("div", { class: "stack hoje" },
+      h("section", { class: "hero" },
+        h("div", { class: "hero-pic", html: PT.scene(place.id, "hero") }),
+        h("div", { class: "hero-in" }, h("h1", {}, greeting()), PT.dogTalk(mood, says), PT.pin(place.name))),
 
       h("section", { class: "next-card", style: `--u:${nl.unit.c}` },
         h("div", {},
@@ -729,6 +745,8 @@
           h("h2", {}, nl.t),
           h("button", { class: "btn", onclick: () => PT.startLesson(nl.id) }, again ? "Praticar" : "Começar lição")),
         h("div", { class: "e", "aria-hidden": "true" }, nl.e)),
+
+      goalBox,
 
       h("section", { class: "stack", style: "gap:8px" },
         h("div", { class: "row" }, h("h2", { style: "margin-right:auto" }, "Depois da lição"),

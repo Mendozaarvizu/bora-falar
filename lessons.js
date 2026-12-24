@@ -126,26 +126,49 @@
   const unitOpen = new Map();
   PT.unitBox = function (u, o) {
     const n = u.lessons.length, done = u.lessons.filter(isDone).length, all = done === n;
-    const key = u.lessons[0].id, here = !all && u.lessons.some((l) => l.id === o.nextId);
+    const key = u.lessons[0].id, here = !all && u.lessons.some((l) => l.id === o.nextId), place = PT.placeOf(u, o.i);
+    const side = (j) => [0, 72, 0, -72][(j + o.i) % 4];
     const det = h("details", { class: "unit", style: `--u:${u.c}` },
-      h("summary", { class: "unit-head" }, h("span", { class: "e", "aria-hidden": "true" }, u.e),
+      h("summary", { class: "unit-head" }, h("span", { class: "unit-pic" }, h("span", { html: PT.scene(place.id, "pic") }), PT.pin(place.name)),
         h("span", { class: "unit-t" }, h("span", { class: "label" }, `${o.label} · ${done}/${n}`), h("h2", {}, u.t), u.d ? h("span", { class: "unit-d" }, u.d) : null),
         all ? h("span", { class: "unit-check", role: "img", "aria-label": "Unidade completa" }, "✓") : null,
         h("span", { class: "chev", "aria-hidden": "true", html: ICON.chev })),
       h("div", { class: "path" }, u.lessons.map((l, j) => {
         const st = PT.S.lessons[l.id] || {}, isNext = o.nextId === l.id && !st.done;
-        const off = [0, 56, 0, -56][(j + o.i) % 4];
+        const off = side(j);
         return h("button", { class: "node" + (st.done ? " done" : "") + (isNext ? " next" : ""), type: "button", style: `transform:translateX(${off}px)`, onclick: () => o.pick(l) },
           isNext ? h("span", { class: "go" }, "Começar") : null,
+          isNext ? h("span", { class: "node-dog" + (off > 0 ? " left" : ""), html: PT.caramelo("oi") }) : null,
           h("span", { class: "disc", "aria-hidden": "true" }, l.e),
-          h("span", { class: "name" }, l.t),
-          h("span", { class: "stars", "aria-label": st.done ? `${st.stars} estrelas` : "" }, st.done ? "★".repeat(st.stars) + "☆".repeat(3 - st.stars) : ""));
+          h("span", { class: "name" }, l.t, st.done ? h("span", { class: "stars", role: "img", "aria-label": `${st.stars} estrelas` }, "★".repeat(st.stars) + "☆".repeat(3 - st.stars)) : null));
       })),
       o.extra);
+    road(det.querySelector(".path"), u.lessons.map((l) => isDone(l) || l.id === o.nextId));
     det.open = unitOpen.has(key) ? unitOpen.get(key) : here;
     det.firstChild.addEventListener("click", () => unitOpen.set(key, !det.open));
     return det;
   };
+  /* O calçadão que liga as lições: medido e desenhado quando a unidade aparece ou muda de tamanho.
+     O trecho até a sua próxima lição fica forte; o resto, apagado. */
+  function road(box, reached) {
+    const NS = "http://www.w3.org/2000/svg", svg = document.createElementNS(NS, "svg");
+    svg.setAttribute("class", "road"); svg.setAttribute("aria-hidden", "true");
+    box.prepend(svg);
+    const draw = () => {
+      if (!box.offsetWidth) return;
+      const pts = [...box.querySelectorAll(".node")].map((n) => {
+        const d = n.querySelector(".disc"), off = parseFloat((n.style.transform.match(/-?[\d.]+/) || [0])[0]);
+        return [n.offsetLeft + n.offsetWidth / 2 + off, n.offsetTop + d.offsetTop + d.offsetHeight / 2];
+      });
+      let [x, y] = [box.offsetWidth / 2, -14];
+      svg.innerHTML = pts.map(([a, b], i) => {
+        const m = (y + b) / 2, d = `M${x} ${y}C${x} ${m} ${a} ${m} ${a} ${b}`;
+        [x, y] = [a, b];
+        return `<g class="${reached[i] ? "" : "far"}"><path class="edge" d="${d}"/><path class="stone" d="${d}"/></g>`;
+      }).reverse().join("");
+    };
+    new ResizeObserver(draw).observe(box);
+  }
   function unitSection(u, i, nl) {
     const scenes = (u.scenes || []).map((id) => u.track.scenes.find((s) => s.id === id)).filter(Boolean);
     return PT.unitBox(u, {
